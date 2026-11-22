@@ -91,7 +91,7 @@ internal static class CommandHandler
 
         ICompilerCommand defaultCommand = ExtensionLoader.Commands.First(c => c.Role == CommandRole.Default);
 
-        if (ExtensionLoader.Commands.Where(c => c.Role == CommandRole.Default).Count() > 1)
+        if (ExtensionLoader.Commands.Count(c => c.Role == CommandRole.Default) > 1)
         {
             IExtension containingPackage = ExtensionLoader.InstalledExtensions.First(p => p.Commands().Contains(defaultCommand));
 
@@ -114,6 +114,9 @@ internal static class CommandHandler
     }
 
     private static bool MatchCommandName(ICompilerCommand command, string name) => command.Command == name || command.Aliases.Contains(name);
+
+    internal static ICompilerCommand GetCommand(string name)
+        => ExtensionLoader.Commands.FirstOrDefault(c => MatchCommandName(c, name));
 
     /// <summary>
     /// Attempts to invoke a command with specific arguments.

@@ -1,6 +1,7 @@
 ﻿using Dassie.Configuration;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
 
 namespace Dassie.Extensions;
 
@@ -31,4 +32,16 @@ public interface IEnvironmentInfo
     /// Retrieves the current UI culture.
     /// </summary>
     public CultureInfo UICulture { get; }
+
+    /// <summary>
+    /// Retrieves a reference to the host assembly that loaded the extension.
+    /// </summary>
+    public Assembly HostAssembly { get; }
+
+    /// <summary>
+    /// Retrieves an installed command by name.
+    /// </summary>
+    /// <param name="name">The name of the command to look up.</param>
+    /// <returns>An instance of the requested command.</returns>
+    public ICompilerCommand FindCommand(string name);
 }

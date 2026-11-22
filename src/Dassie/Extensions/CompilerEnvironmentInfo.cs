@@ -1,11 +1,15 @@
-﻿using Dassie.Configuration;
+﻿using Dassie.Cli.Commands;
+using Dassie.Configuration;
 using Dassie.Configuration.Global;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 
 namespace Dassie.Extensions;
+
+internal class HostAssemblyMarker;
 
 /// <summary>
 /// Provides a default implementation of <see cref="IEnvironmentInfo"/>.
@@ -30,4 +34,11 @@ internal class CompilerEnvironmentInfo : IEnvironmentInfo
 
     /// <inheritdoc/>
     public CultureInfo UICulture => UICultureFunc();
+
+    /// <inheritdoc/>
+    public Assembly HostAssembly => typeof(HostAssemblyMarker).Assembly;
+
+    /// <inheritdoc/>
+    public ICompilerCommand FindCommand(string name)
+        => CommandHandler.GetCommand(name);
 }
