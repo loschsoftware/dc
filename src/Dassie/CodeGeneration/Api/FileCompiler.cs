@@ -47,7 +47,7 @@ public static class FileCompiler
         Document doc = new(text, path);
         DassieParser parser = DocumentCompiler.CreateParser(doc, config, out string intermediatePath);
 
-        return DocumentCompiler.CompileDocument(doc, config, parser.compilation_unit(), intermediatePath, parser).ToArray();
+        return DocumentCompiler.CompileDocument(doc, config, parser.ParseCompilationUnit(), intermediatePath, parser).ToArray();
     }
 
     /// <summary>
@@ -95,7 +95,7 @@ public static class FileCompiler
             if (!config.NoStdLib)
                 Context.ReferencedAssemblies.Add(typeof(stdout).Assembly);
 
-            IParseTree compilationUnit = parser.compilation_unit();
+            IParseTree compilationUnit = parser.ParseCompilationUnit();
 
             Visitor v = new();
             v.VisitCompilation_unit((DassieParser.Compilation_unitContext)compilationUnit);

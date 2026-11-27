@@ -133,7 +133,7 @@ internal class AnalyzeCommand : CompilerCommand
 
             CurrentFile = new(file);
 
-            DassieParser.Compilation_unitContext compilationUnit = parser.compilation_unit();
+            DassieParser.Compilation_unitContext compilationUnit = parser.ParseCompilationUnit();
             errors.AddRange(analyzer.Analyze([compilationUnit]));
         }
 

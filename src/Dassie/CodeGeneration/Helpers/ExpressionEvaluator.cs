@@ -44,11 +44,6 @@ internal class ExpressionEvaluator : DassieParserBaseVisitor<Expression>
         return Visit(context.expression());
     }
 
-    public override Expression VisitNewlined_expression([NotNull] DassieParser.Newlined_expressionContext context)
-    {
-        return Visit(context.expression());
-    }
-
     public override Expression VisitAddition_expression([NotNull] DassieParser.Addition_expressionContext context)
     {
         Expression a = Visit(context.expression()[0]);
@@ -683,14 +678,14 @@ internal class ExpressionEvaluator : DassieParserBaseVisitor<Expression>
 
     public override Expression VisitIdentifier_atom([NotNull] DassieParser.Identifier_atomContext context)
     {
-        if (context.full_identifier() != null)
+        if (context.SingleIdentifier() is not ITerminalNode identifier)
             return Visit(context.full_identifier());
 
         object o = SymbolResolver.ResolveIdentifier(
-            context.Identifier().GetIdentifier(),
-            context.Identifier().Symbol.Line,
-            context.Identifier().Symbol.Column,
-            context.Identifier().GetIdentifier().Length);
+            identifier.GetIdentifier(),
+            identifier.Symbol.Line,
+            identifier.Symbol.Column,
+            identifier.GetIdentifier().Length);
 
         if (o is MetaFieldInfo mfi)
             return new(mfi.ConstantValue.GetType(), mfi.ConstantValue);

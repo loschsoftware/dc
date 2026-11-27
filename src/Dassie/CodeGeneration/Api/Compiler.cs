@@ -112,7 +112,7 @@ public static class Compiler
         foreach (Document doc in documents)
         {
             DassieParser parser = DocumentCompiler.CreateParser(doc, cfg, out string intermediatePath);
-            IParseTree compilationUnit = parser.compilation_unit();
+            IParseTree compilationUnit = parser.ParseCompilationUnit();
 
             docs.Add((doc, compilationUnit, intermediatePath, parser));
             DocumentCompiler.DeclareSymbols(doc, cfg, compilationUnit);
@@ -190,7 +190,7 @@ public static class Compiler
 
             DassieParser parser = new(tokens);
             StructureListener listener = new(structure, path);
-            ParseTreeWalker.Default.Walk(listener, parser.compilation_unit());
+            ParseTreeWalker.Default.Walk(listener, parser.ParseCompilationUnit());
 
             structure = listener.Structure;
         }

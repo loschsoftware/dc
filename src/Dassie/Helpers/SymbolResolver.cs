@@ -40,13 +40,23 @@ internal static class SymbolResolver
         public Type NewType { get; set; }
     }
 
+    /// <summary>
+    /// Gets the identifier token of an <see cref="DassieParser.Identifier_atomContext"/> consisting of a single, undotted identifier.
+    /// </summary>
+    /// <returns>The identifier token, or <see langword="null"/> if the identifier is qualified (e.g. 'A.B').</returns>
+    public static ITerminalNode SingleIdentifier(this DassieParser.Identifier_atomContext atom)
+    {
+        ITerminalNode[] identifiers = atom?.full_identifier()?.Identifier();
+        return identifiers?.Length == 1 ? identifiers[0] : null;
+    }
+
     public static string GetIdentifier(this DassieParser.Identifier_atomContext atom)
     {
         if (atom == null)
             return null;
 
-        if (atom.Identifier() != null)
-            return atom.Identifier().GetIdentifier();
+        if (atom.SingleIdentifier() is ITerminalNode identifier)
+            return identifier.GetIdentifier();
 
         return string.Join('.', atom.full_identifier().Identifier().Select(i => i.GetIdentifier()));
     }
@@ -1513,8 +1523,8 @@ internal static class SymbolResolver
 
         if (name.identifier_atom() != null)
         {
-            if (name.identifier_atom().Identifier() != null)
-                return ResolveTypeName(name.identifier_atom().Identifier().GetIdentifier(), name.Start.Line, name.Start.Column, name.identifier_atom().Identifier().GetIdentifier().Length, noEmitFragments, disableBacktickGenericResolve: disableBacktickGenericResolve, noErrors: noErrors);
+            if (name.identifier_atom().SingleIdentifier() != null)
+                return ResolveTypeName(name.identifier_atom().SingleIdentifier().GetIdentifier(), name.Start.Line, name.Start.Column, name.identifier_atom().SingleIdentifier().GetIdentifier().Length, noEmitFragments, disableBacktickGenericResolve: disableBacktickGenericResolve, noErrors: noErrors);
 
             return ResolveTypeName(name.identifier_atom().full_identifier().GetText(), name.Start.Line, name.Start.Column, name.identifier_atom().full_identifier().GetText().Length, noEmitFragments, noErrors: noErrors, disableBacktickGenericResolve: disableBacktickGenericResolve);
         }
@@ -1544,9 +1554,9 @@ internal static class SymbolResolver
             genericArgs = typeParams;
 
             DassieParser.Type_nameContext childName = (DassieParser.Type_nameContext)name.children[0];
-            if (childName.identifier_atom() != null && childName.identifier_atom().Identifier() != null)
+            if (childName.identifier_atom() != null && childName.identifier_atom().SingleIdentifier() != null)
             {
-                Type result = ResolveTypeName(childName.identifier_atom().Identifier().GetIdentifier(), childName.Start.Line, childName.Start.Column, childName.identifier_atom().Identifier().GetIdentifier().Length, noEmitFragments, typeParams, noErrors: noErrors, disableBacktickGenericResolve: disableBacktickGenericResolve);
+                Type result = ResolveTypeName(childName.identifier_atom().SingleIdentifier().GetIdentifier(), childName.Start.Line, childName.Start.Column, childName.identifier_atom().SingleIdentifier().GetIdentifier().Length, noEmitFragments, typeParams, noErrors: noErrors, disableBacktickGenericResolve: disableBacktickGenericResolve);
 
                 TypeHelpers.CheckGenericTypeCompatibility(result, typeParams, childName.Start.Line, childName.Start.Column, childName.GetText().Length, !noErrors);
 
