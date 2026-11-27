@@ -4,7 +4,7 @@
 This project aims to implement a .NET compiler for the [Dassie](https://github.com/loschsoftware/dassie) programming language. It acts as the reference implementation of the language.
 
 ## Getting started
-To get started with Dassie development, either download a binary from the 'Releases' section of this repository or build the compiler from source. An installation of .NET 10 is required if compiling from source or using a framework-dependent compiler binary.
+To get started with Dassie development, either download a binary from the 'Releases' section of this repository or build the compiler from source. An installation of .NET 11 is required if compiling from source or using a framework-dependent compiler binary.
 
 ### Compiling from source
 ````cmd
