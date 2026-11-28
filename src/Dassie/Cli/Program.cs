@@ -25,6 +25,11 @@ internal class Program
         ExtensionLoader.Initialize(EnvironmentVariableHelpers.GetBoolEnvVar("DC_SAFE_MODE"));
         GlobalConfigManager.Initialize();
         StringHelper.Initialize();
+
+#if DEBUG
+        if (EnvironmentVariableHelpers.GetBoolEnvVar("DC_LAUNCH_DEBUGGER"))
+            Debugger.Launch();
+#endif
     }
 
     /// <summary>
