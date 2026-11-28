@@ -22,14 +22,14 @@ internal class Program
     /// </summary>
     public static void Initialize()
     {
+#if DEBUG
+        InitializeDebugger();
+#endif
+
         Console.OutputEncoding = new UTF8Encoding(false);
         ExtensionLoader.Initialize(EnvironmentVariableHelpers.GetBoolEnvVar("DC_SAFE_MODE"));
         GlobalConfigManager.Initialize();
         StringHelper.Initialize();
-
-#if DEBUG
-        InitializeDebugger();
-#endif
     }
 
     private static void InitializeDebugger()
