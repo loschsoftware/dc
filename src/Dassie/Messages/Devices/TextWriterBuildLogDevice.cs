@@ -81,14 +81,19 @@ internal class TextWriterBuildLogDevice : IBuildLogDevice
 
     internal static void Log(MessageInfo error, TextWriter output, bool treatAsError = false, bool addToErrorList = true, bool applyFormatting = false)
     {
+        bool outputIsConsole = (output == Console.Out && !Console.IsOutputRedirected) || (output == Console.Error && !Console.IsErrorRedirected);
+
         try
         {
-            ConsoleColor defaultColor = Console.ForegroundColor;
+            ConsoleColor defaultColor = ConsoleColor.Gray;
+            if (outputIsConsole)
+                defaultColor = Console.ForegroundColor;
+
             StringBuilder outBuilder = new();
 
             void SetColorRgb(byte r, byte g, byte b)
             {
-                if (applyFormatting || (ConsoleHelper.AnsiEscapeSequenceSupported && (output == Console.Out || output == Console.Error)))
+                if (applyFormatting || (outputIsConsole && ConsoleHelper.AnsiEscapeSequenceSupported && (output == Console.Out || output == Console.Error)))
                     outBuilder.Append($"\x1b[38;2;{r};{g};{b}m");
             }
 
@@ -111,14 +116,17 @@ internal class TextWriterBuildLogDevice : IBuildLogDevice
 
             void ResetColor()
             {
-                if (applyFormatting || (ConsoleHelper.AnsiEscapeSequenceSupported && (output == Console.Out || output == Console.Error)))
+                if (applyFormatting || (outputIsConsole && ConsoleHelper.AnsiEscapeSequenceSupported && (output == Console.Out || output == Console.Error)))
                     outBuilder.Append($"\x1b[0m");
             }
 
             lock (_lockObject)
             {
-                Console.CursorLeft = 0;
-                Console.ForegroundColor = ConsoleColor.Gray;
+                if (outputIsConsole)
+                {
+                    Console.CursorLeft = 0;
+                    Console.ForegroundColor = ConsoleColor.Gray;
+                }
             }
 
             string prefix = "\r\n";
@@ -158,7 +166,7 @@ internal class TextWriterBuildLogDevice : IBuildLogDevice
             string codePos = "\b";
 
             // Legacy colors
-            if (!ConsoleHelper.AnsiEscapeSequenceSupported && (output == Console.Out || output == Console.Error))
+            if (outputIsConsole && !ConsoleHelper.AnsiEscapeSequenceSupported && (output == Console.Out || output == Console.Error))
             {
                 lock (_lockObject)
                 {
@@ -239,14 +247,16 @@ internal class TextWriterBuildLogDevice : IBuildLogDevice
             {
                 lock (_lockObject)
                 {
-                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    if (outputIsConsole)
+                        Console.ForegroundColor = ConsoleColor.Cyan;
                 }
                 InfoOut.WriteLine(error.Tip);
             }
 
             lock (_lockObject)
             {
-                Console.ForegroundColor = defaultColor;
+                if (outputIsConsole)
+                    Console.ForegroundColor = defaultColor;
             }
 
             if (Context.Configuration.AdvancedErrorMessages && error.Severity != Severity.BuildLogMessage)
@@ -272,12 +282,15 @@ internal class TextWriterBuildLogDevice : IBuildLogDevice
 
                     lock (_lockObject)
                     {
-                        Console.ForegroundColor = error.Severity switch
+                        if (outputIsConsole)
                         {
-                            Severity.Error => ConsoleColor.DarkRed,
-                            Severity.Warning => ConsoleColor.DarkYellow,
-                            _ => ConsoleColor.DarkCyan
-                        };
+                            Console.ForegroundColor = error.Severity switch
+                            {
+                                Severity.Error => ConsoleColor.DarkRed,
+                                Severity.Warning => ConsoleColor.DarkYellow,
+                                _ => ConsoleColor.DarkCyan
+                            };
+                        }
                     }
 
                     outBuilder.Append('^');
@@ -292,7 +305,8 @@ internal class TextWriterBuildLogDevice : IBuildLogDevice
 
                     lock (_lockObject)
                     {
-                        Console.ForegroundColor = defaultColor;
+                        if (outputIsConsole)
+                            Console.ForegroundColor = defaultColor;
                     }
                 }
                 catch (Exception)
@@ -300,7 +314,8 @@ internal class TextWriterBuildLogDevice : IBuildLogDevice
                     ResetColor();
                     lock (_lockObject)
                     {
-                        Console.ForegroundColor = defaultColor;
+                        if (outputIsConsole)
+                            Console.ForegroundColor = defaultColor;
                     }
 
                     if (addToErrorList)
@@ -345,7 +360,7 @@ internal class TextWriterBuildLogDevice : IBuildLogDevice
 
     internal static void Log(MessageInfo error, bool treatAsError = false, bool addToErrorList = true, bool applyFormatting = true)
     {
-        var outStream = error.Severity switch
+        MessageTextWriter outStream = error.Severity switch
         {
             Severity.Error => ErrorOut,
             Severity.Warning => WarnOut,
@@ -359,6 +374,12 @@ internal class TextWriterBuildLogDevice : IBuildLogDevice
         }
 
         foreach (TextWriter writer in writers)
-            Log(error, writer, treatAsError, addToErrorList, applyFormatting);
+        {
+            bool format = applyFormatting &&
+                (writer == Console.Out && !Console.IsOutputRedirected
+                || writer == Console.Error && !Console.IsErrorRedirected);
+
+            Log(error, writer, treatAsError, addToErrorList, format);
+        }
     }
 }

@@ -8,6 +8,7 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
+using System.Threading;
 
 namespace Dassie.Cli;
 
@@ -25,6 +26,25 @@ internal class Program
         ExtensionLoader.Initialize(EnvironmentVariableHelpers.GetBoolEnvVar("DC_SAFE_MODE"));
         GlobalConfigManager.Initialize();
         StringHelper.Initialize();
+
+#if DEBUG
+        InitializeDebugger();
+#endif
+    }
+
+    private static void InitializeDebugger()
+    {
+        if (!EnvironmentVariableHelpers.GetBoolEnvVar("DC_LAUNCH_DEBUGGER"))
+            return;
+
+        if (OperatingSystem.IsWindows() && Debugger.Launch())
+            return;
+
+        Console.WriteLine($"Waiting for debugger, PID {Environment.ProcessId}.");
+        while (!Debugger.IsAttached)
+            Thread.Sleep(100);
+
+        Debugger.Break();
     }
 
     /// <summary>

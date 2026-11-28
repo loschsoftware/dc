@@ -6,7 +6,7 @@ using System.Xml;
 namespace Dassie.Messages.Devices;
 
 /// <summary>
-/// Provides a singleton build log device for performant error logging to the console.
+/// Provides a build log device for performant error logging to the console.
 /// </summary>
 internal class FastConsoleBuildLogDevice : IBuildLogDevice
 {
