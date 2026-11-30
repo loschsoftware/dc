@@ -7,19 +7,15 @@ options { tokenVocab = DassieLexer; }
 }
 
 compilation_unit
-    : (import_directive | export_directive | special_symbol | NewLine)* file_body EOF
+    : ((import_directive | export_directive | special_symbol) Semicolon)* file_body EOF
     ;
 
 file_body
-    : (expression | special_symbol | local_function | type_member | NewLine | full_program)*
-    ;
-
-full_program
-    : (type | special_symbol | attribute | NewLine)+
+    : ((type | expression | local_function | type_member) Semicolon)*
     ;
 
 import_directive
-    : Exclamation_Mark? Import full_identifier (Comma NewLine* full_identifier)* #basic_import
+    : Exclamation_Mark? Import full_identifier (Comma full_identifier)* #basic_import
     ;
 
 export_directive
@@ -31,7 +27,7 @@ full_identifier
     ;
 
 code_block
-    : Open_Brace ((NewLine | expression)* | placeholder) Close_Brace
+    : Open_Brace (placeholder Semicolon | (expression Semicolon)*) Close_Brace
     ;
 
 expression
@@ -63,10 +59,12 @@ expression
     | Ampersand expression #byref_expression
     | expression Double_Colon expression #index_expression
     | Asterisk expression #dereference_expression
+    // Must precede #anonymous_function_expression: 'x = 5' would otherwise be predicted (in SLL mode) as the start of
+    // a lambda with a paren-less parameter list whose parameter has a default value ('x = 5 => ...').
+    | (Var | Val)? Identifier (Colon type_name)? assignment_operator expression #local_declaration_or_assignment
     | parameter_list (Colon type_name)? Equals_Greater expression #anonymous_function_expression
     | op=(Func | Func_Ampersand) function_pointer_parameter_list expression #function_pointer_expression
     | expression Double_Dot_Question_Mark expression #implementation_query_expression
-    | (Var | Val)? Identifier (Colon type_name)? assignment_operator expression #local_declaration_or_assignment
     | expression Arrow_Right expression #right_pipe_expression
     | expression Arrow_Left expression #left_pipe_expression
     /*| expression Dot Identifier #dotted_expression*/
@@ -76,15 +74,15 @@ expression
     | Double_Dot #full_range_expression
     | Caret integer_atom #range_index_expression
     | attribute+ expression #attributed_expression
-    | if_branch NewLine* elif_branch* NewLine* else_branch? #prefix_if_expression
+    | if_branch (Semicolon? elif_branch)* (Semicolon? else_branch)? #prefix_if_expression
     | expression postfix_if_branch #postfix_if_expression
-    | unless_branch NewLine* else_unless_branch* NewLine* else_branch? #prefix_unless_expression
+    | unless_branch (Semicolon? else_unless_branch)* (Semicolon? else_branch)? #prefix_unless_expression
     | expression postfix_unless_branch #postfix_unless_expression
     | At_Sign Open_Paren? ((Var | Val)? Identifier (Comma ((Var | Val)? Identifier))? Close_Paren? Colon_Greater_Than expression) Equals expression #foreach_loop
     | At_Sign expression Equals expression #while_loop
     | Exclamation_At expression Equals expression #until_loop
     | match_expr #match_expression
-    | try_branch catch_branch* fault_branch? finally_branch? #try_expression
+    | try_branch (Semicolon? catch_branch)* (Semicolon? fault_branch)? (Semicolon? finally_branch)? #try_expression
     | Raise expression #raise_expression
     | Raise #rethrow_exception
     | Lock expression Equals expression #lock_statement
@@ -92,9 +90,6 @@ expression
     | Open_Bracket (expression (Comma expression)*)? Close_Bracket #list_initializer_expression
     | Open_Bracket (Open_Bracket expression Comma expression Close_Bracket (Comma Open_Bracket expression Comma expression Close_Bracket)*)? Close_Bracket #dictionary_expression
     | atom #atom_expression
-    // | NewLine expression #prefix_newlined_expression
-    | expression NewLine #newlined_expression
-    | expression Semicolon #separated_expression
     | code_block #block_expression
     // | Plus expression #unary_plus_expression
     // | Minus expression #unary_negation_expression
@@ -156,8 +151,7 @@ wildcard_atom
     ;
 
 identifier_atom
-    : attribute* Identifier
-    | attribute* full_identifier
+    : attribute* full_identifier
     ;
 
 type_name
@@ -173,7 +167,7 @@ union_or_tuple_type_member
     ;
 
 if_branch
-    : Question_Mark expression Equals (code_block | expression)
+    : Question_Mark expression Equals expression
     ;
 
 postfix_if_branch
@@ -181,19 +175,19 @@ postfix_if_branch
     ;
 
 elif_branch
-    : Colon expression Equals (code_block | expression)
+    : Colon expression Equals expression
     ;
 
 else_branch
-    : Colon Equals (code_block | expression)
+    : Colon Equals expression
     ;
 
 unless_branch
-    : Exclamation_Question expression Equals (code_block | expression)
+    : Exclamation_Question expression Equals expression
     ;
 
 else_unless_branch
-    : Exclamation_Colon expression Equals (code_block | expression)
+    : Exclamation_Colon expression Equals expression
     ;
 
 postfix_unless_branch
@@ -205,7 +199,7 @@ arglist
     ;
 
 attribute
-    : Less_Than ((Identifier | Module) Colon)? type_name arglist? Greater_Than NewLine*
+    : Less_Than ((Identifier | Module) Colon)? type_name arglist? Greater_Than
     ;
 
 generic_identifier
@@ -296,25 +290,23 @@ member_special_modifier
     ;
 
 type_member
-    // Method or field with initializer
-    : attribute* member_access_modifier? member_oop_modifier? member_special_modifier* (Var | Val)? Identifier generic_parameter_list? parameter_list? (Colon type_name)? (Equals NewLine* expression)?
-    // Field without initializer
-    | attribute* member_access_modifier? member_oop_modifier? member_special_modifier* (Var | Val)? Identifier generic_parameter_list? Colon type_name
+    // Method or field, with or without initializer
+    : attribute* member_access_modifier? member_oop_modifier? member_special_modifier* (Var | Val)? Identifier generic_parameter_list? parameter_list? (Colon type_name)? (Equals expression)?
     // Custom operator
-    | attribute* member_access_modifier? member_oop_modifier? member_special_modifier* (Custom_Operator | (Open_Paren Custom_Operator Close_Paren)) parameter_list (Colon type_name)? Equals NewLine* expression
+    | attribute* member_access_modifier? member_oop_modifier? member_special_modifier* (Custom_Operator | (Open_Paren Custom_Operator Close_Paren)) parameter_list (Colon type_name)? Equals expression
     // Property or event
-    | attribute* member_access_modifier? member_oop_modifier? member_special_modifier* Identifier generic_parameter_list? (Colon type_name)? Equals NewLine* property_or_event_block
+    | attribute* member_access_modifier? member_oop_modifier? member_special_modifier* Identifier generic_parameter_list? (Colon type_name)? Equals property_or_event_block
     | external_block
     | special_symbol
     ;
 
 access_modifier_member_group
-    : (member_access_modifier | member_oop_modifier | member_special_modifier) member_special_modifier* Equals Open_Brace (NewLine | type_member)* Close_Brace
+    : (member_access_modifier | member_oop_modifier | member_special_modifier) member_special_modifier* Equals Open_Brace (type_member Semicolon)* Close_Brace
     ;
 
 parameter_list
-    : Open_Paren NewLine* (parameter (Comma NewLine* parameter)*)? NewLine* Close_Paren
-    | parameter (Comma NewLine* parameter)* NewLine*
+    : Open_Paren (parameter (Comma parameter)*)? Close_Paren
+    | parameter (Comma parameter)*
     ;
 
 parameter_modifier
@@ -328,7 +320,7 @@ parameter
     ;
 
 type_block
-    : Open_Brace (type_member | type | NewLine | access_modifier_member_group)* Close_Brace
+    : Open_Brace ((type_member | type | access_modifier_member_group) Semicolon)* Close_Brace
     | type_name
     ;
 
@@ -410,7 +402,7 @@ match_expr
     ;
 
 match_block
-    : Open_Brace NewLine* (match_first_case NewLine*)? (match_alternative_case NewLine*)* match_default_case? NewLine* Close_Brace
+    : Open_Brace (match_first_case Semicolon?)? (match_alternative_case Semicolon?)* (match_default_case Semicolon?)? Close_Brace
     ;
 
 match_first_case
@@ -429,8 +421,10 @@ match_case_expression
     : expression
     ;
 
+// A local function needs a parameter list (or generic parameter list); otherwise it would be
+// indistinguishable from a local declaration ('x = 5', 'x: int = 5').
 local_function
-    : (Var | Val)? Identifier generic_parameter_list? parameter_list? (Colon type_name)? Equals NewLine* expression
+    : (Var | Val)? Identifier (generic_parameter_list parameter_list? | parameter_list) (Colon type_name)? Equals expression
     ;
 
 add_handler
@@ -450,11 +444,11 @@ property_setter
     ;
 
 property_or_event_block
-    : Open_Brace NewLine* ((add_handler | remove_handler | NewLine)+ | (property_getter | property_setter | NewLine)+) NewLine* Close_Brace
+    : Open_Brace (((add_handler | remove_handler) Semicolon?)+ | ((property_getter | property_setter) Semicolon?)+) Close_Brace
     ;
 
 external_block
-    : Extern String_Literal (Identifier Identifier)? Equals Open_Brace (NewLine* type_member)* NewLine* Close_Brace
+    : Extern String_Literal (Identifier Identifier)? Equals Open_Brace (type_member Semicolon)* Close_Brace
     ;
 
 special_symbol

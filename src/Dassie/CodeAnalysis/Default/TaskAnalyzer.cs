@@ -90,7 +90,7 @@ internal class TaskAnalyzer
         DassieLexer lexer = new(charStream);
         List<IToken> tokens = lexer
             .GetAllTokens()
-            .Where(t => t.Type != DassieLexer.Ws && t.Type != DassieLexer.NewLine)
+            .Where(t => t.Type is not (DassieLexer.Ws or DassieLexer.NewLine or DassieLexer.Semicolon))
             .ToList();
 
         int followUpComments = 0;

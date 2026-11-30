@@ -1,5 +1,7 @@
 lexer grammar DassieLexer;
 
+options { superClass = DassieLexerBase; }
+
 channels { Comments_Channel, Whitespace_Channel }
 
 @header {

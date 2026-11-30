@@ -268,11 +268,11 @@ internal class DbgCommand : CompilerCommand
         if (kind == TreeKind.ParseTree)
         {
             if (args.Contains("-c") || args.Contains("--compressed"))
-                LogOut.WriteLine(parser.compilation_unit().ToStringTree(parser));
+                LogOut.WriteLine(parser.ParseCompilationUnit().ToStringTree(parser));
             else if (args.Contains("-m") || args.Contains("--mermaid"))
-                LogOut.WriteLine(TreePrinter.PrintMermaid(parser.compilation_unit(), lexer, parser));
+                LogOut.WriteLine(TreePrinter.PrintMermaid(parser.ParseCompilationUnit(), lexer, parser));
             else
-                LogOut.WriteLine(TreePrinter.PrintParseTree(parser.compilation_unit(), parser));
+                LogOut.WriteLine(TreePrinter.PrintParseTree(parser.ParseCompilationUnit(), parser));
 
             return 0;
         }
@@ -281,7 +281,7 @@ internal class DbgCommand : CompilerCommand
         {
             DiagnosticManager dm = null;
             SyntaxTreeGenerator generator = new(dm);
-            SyntaxNode node = generator.Visit(parser.compilation_unit());
+            SyntaxNode node = generator.Visit(parser.ParseCompilationUnit());
 
             if (args.Contains("-m") || args.Contains("--mermaid"))
                 LogOut.WriteLine(TreePrinter.PrintMermaid(node));

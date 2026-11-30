@@ -404,12 +404,6 @@ internal static class MemberDeclarationGeneration
             }
 
             object ctx = context.expression();
-            if (ctx is DassieParser.Newlined_expressionContext)
-            {
-                while (ctx is DassieParser.Newlined_expressionContext expr)
-                    ctx = expr.expression();
-            }
-
             bool allowTailCall = ctx is DassieParser.Member_access_expressionContext or DassieParser.Full_identifier_member_access_expressionContext;
             CurrentMethod.EmitTailCall = allowTailCall;
             CurrentMethod.AllowTailCallEmission = allowTailCall || ctx is DassieParser.Block_expressionContext;

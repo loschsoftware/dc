@@ -159,17 +159,6 @@ internal class Visitor : DassieParserBaseVisitor<Type>
     //    return typeof(void);
     //}
 
-    public override Type VisitFull_program([NotNull] DassieParser.Full_programContext context)
-    {
-        foreach (DassieParser.Special_symbolContext dir in context.special_symbol())
-            DirectiveHandler.HandleCompilerDirective(dir);
-
-        foreach (IParseTree type in context.type() ?? [])
-            Visit(type);
-
-        return typeof(void);
-    }
-
     public override Type VisitType([NotNull] DassieParser.TypeContext context)
     {
         VisitType(context, null);
@@ -1131,14 +1120,8 @@ internal class Visitor : DassieParserBaseVisitor<Type>
 
     public override Type VisitFile_body([NotNull] DassieParser.File_bodyContext context)
     {
-        foreach (DassieParser.Special_symbolContext dir in context.special_symbol())
-            DirectiveHandler.HandleCompilerDirective(dir);
-
-        if (context.full_program() != null && context.full_program().Length > 0)
-        {
-            foreach (IParseTree prog in context.full_program())
-                Visit(prog);
-        }
+        foreach (DassieParser.TypeContext type in context.type())
+            Visit(type);
 
         List<IParseTree> ignoredTrees = [];
 
@@ -1227,16 +1210,14 @@ internal class Visitor : DassieParserBaseVisitor<Type>
 
         Type ret = typeof(void);
 
-        if (context.children != null && context.children.Count > 0)
+        List<IParseTree> statements = context.children
+            .Where(c => c is not ITerminalNode && c is not DassieParser.TypeContext && !ignoredTrees.Contains(c))
+            .ToList();
+
+        if (statements.Count > 0)
         {
-            foreach (IParseTree child in context.children.Take(context.children.Count - 1))
+            foreach (IParseTree child in statements.Take(statements.Count - 1))
             {
-                if (child is DassieParser.Full_programContext)
-                    continue;
-
-                if (ignoredTrees.Contains(child))
-                    continue;
-
                 Type _t = Visit(child);
 
                 if (_t != typeof(void) && _t != null && !CurrentMethod.SkipPop)
@@ -1264,7 +1245,7 @@ internal class Visitor : DassieParserBaseVisitor<Type>
             }
 
             // Last expression is like return statement
-            ret = Visit(context.children.Last());
+            ret = Visit(statements.Last());
         }
 
         if (ret != typeof(void) && ret != typeof(int) && ret != typeof(int) && ret != null)
@@ -1300,16 +1281,6 @@ internal class Visitor : DassieParserBaseVisitor<Type>
     }
 
     public override Type VisitExpression_atom([NotNull] DassieParser.Expression_atomContext context)
-    {
-        return Visit(context.expression());
-    }
-
-    //public override Type VisitPrefix_newlined_expression([NotNull] DassieParser.Prefix_newlined_expressionContext context)
-    //{
-    //    return Visit(context.expression());
-    //}
-
-    public override Type VisitNewlined_expression([NotNull] DassieParser.Newlined_expressionContext context)
     {
         return Visit(context.expression());
     }
@@ -3896,12 +3867,7 @@ internal class Visitor : DassieParserBaseVisitor<Type>
             ctx = block.Parent;
 
         if (ctx is not DassieParser.Type_memberContext)
-        {
-            while (((RuleContext)ctx).Parent is DassieParser.Newlined_expressionContext)
-                ctx = ((RuleContext)ctx).Parent;
-
             ctx = ((RuleContext)ctx).Parent;
-        }
 
         allowTailCall = ctx is DassieParser.Type_memberContext && context.expression().Last() is DassieParser.Member_access_expressionContext or DassieParser.Full_identifier_member_access_expressionContext;
         CurrentMethod.EmitTailCall = allowTailCall;
@@ -3915,8 +3881,8 @@ internal class Visitor : DassieParserBaseVisitor<Type>
 
     public override Type VisitIdentifier_atom([NotNull] DassieParser.Identifier_atomContext context)
     {
-        string text = context.Identifier() != null
-            ? context.Identifier().GetIdentifier()
+        string text = context.SingleIdentifier() is ITerminalNode identifier
+            ? identifier.GetIdentifier()
             : context.full_identifier().GetText();
 
         object obj = SymbolResolver.ResolveIdentifier(
@@ -4040,10 +4006,7 @@ internal class Visitor : DassieParserBaseVisitor<Type>
 
         CurrentMethod.IL.Emit(OpCodes.Brfalse, falseBranch);
 
-        if (context.if_branch().code_block() != null)
-            t = Visit(context.if_branch().code_block());
-        else
-            t = Visit(context.if_branch().expression().Last());
+        t = Visit(context.if_branch().expression().Last());
 
         CurrentMethod.IL.Emit(OpCodes.Br, restBranch);
 
@@ -4064,10 +4027,7 @@ internal class Visitor : DassieParserBaseVisitor<Type>
 
                 CurrentMethod.IL.Emit(OpCodes.Brfalse, stillFalseBranch);
 
-                if (tree.code_block() != null)
-                    t2.Add(Visit(tree.code_block()));
-                else
-                    t2.Add(Visit(tree.expression().Last()));
+                t2.Add(Visit(tree.expression().Last()));
 
                 CurrentMethod.IL.Emit(OpCodes.Br, restBranch);
                 CurrentMethod.IL.MarkLabel(stillFalseBranch);
@@ -4076,10 +4036,7 @@ internal class Visitor : DassieParserBaseVisitor<Type>
 
         if (context.else_branch() != null)
         {
-            if (context.else_branch().code_block() != null)
-                t3 = Visit(context.else_branch().code_block());
-            else
-                t3 = Visit(context.else_branch().expression());
+            t3 = Visit(context.else_branch().expression());
         }
         else
             EmitDefault(t);
@@ -4151,10 +4108,7 @@ internal class Visitor : DassieParserBaseVisitor<Type>
 
         CurrentMethod.IL.Emit(OpCodes.Brtrue, falseBranch);
 
-        if (context.unless_branch().code_block() != null)
-            t = Visit(context.unless_branch().code_block());
-        else
-            t = Visit(context.unless_branch().expression().Last());
+        t = Visit(context.unless_branch().expression().Last());
 
         CurrentMethod.IL.Emit(OpCodes.Br, restBranch);
 
@@ -4175,10 +4129,7 @@ internal class Visitor : DassieParserBaseVisitor<Type>
 
                 CurrentMethod.IL.Emit(OpCodes.Brtrue, stillFalseBranch);
 
-                if (tree.code_block() != null)
-                    t2.Add(Visit(tree.code_block()));
-                else
-                    t2.Add(Visit(tree.expression().Last()));
+                t2.Add(Visit(tree.expression().Last()));
 
                 CurrentMethod.IL.Emit(OpCodes.Br, restBranch);
                 CurrentMethod.IL.MarkLabel(stillFalseBranch);
@@ -4187,10 +4138,7 @@ internal class Visitor : DassieParserBaseVisitor<Type>
 
         if (context.else_branch() != null)
         {
-            if (context.else_branch().code_block() != null)
-                t3 = Visit(context.else_branch().code_block());
-            else
-                t3 = Visit(context.else_branch().expression());
+            t3 = Visit(context.else_branch().expression());
         }
         else
             EmitDefault(t);
@@ -5886,11 +5834,6 @@ internal class Visitor : DassieParserBaseVisitor<Type>
         //CurrentMethod.IL.BeginFaultBlock();
         //Visit(context.expression());
         //return typeof(void);
-    }
-
-    public override Type VisitSeparated_expression([NotNull] DassieParser.Separated_expressionContext context)
-    {
-        return Visit(context.expression());
     }
 
     public override Type VisitFunction_pointer_expression([NotNull] DassieParser.Function_pointer_expressionContext context)

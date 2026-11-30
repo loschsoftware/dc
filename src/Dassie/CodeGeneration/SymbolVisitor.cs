@@ -123,8 +123,8 @@ internal class SymbolVisitor : DassieParserBaseVisitor<object>
 
     public override object VisitFile_body([NotNull] DassieParser.File_bodyContext context)
     {
-        foreach (IParseTree prog in context.full_program() ?? [])
-            Visit(prog);
+        foreach (DassieParser.TypeContext type in context.type())
+            Visit(type);
 
         if ((context.type_member() ?? []).Length > ushort.MaxValue)
         {
@@ -185,14 +185,6 @@ internal class SymbolVisitor : DassieParserBaseVisitor<object>
                 ignoreDS0058: true,
                 alwaysGlobal: true);
         }
-
-        return typeof(void);
-    }
-
-    public override Type VisitFull_program([NotNull] DassieParser.Full_programContext context)
-    {
-        foreach (IParseTree type in context.type() ?? [])
-            Visit(type);
 
         return typeof(void);
     }

@@ -30,7 +30,7 @@ internal class LoweringListener : DassieParserBaseListener
         if (rule == null)
             return "";
 
-        if (rule.Stop.StopIndex - rule.Start.StartIndex < 1)
+        if (rule.Stop.StopIndex < rule.Start.StartIndex)
             return "";
 
         return CharStream.GetText(new(rule.Start.StartIndex, rule.Stop.StopIndex));

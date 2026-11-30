@@ -20,7 +20,7 @@ internal static class SourceFileRewriter
         lexer.RemoveErrorListeners();
         parser.RemoveErrorListeners();
 
-        IParseTree compilationUnit = parser.compilation_unit();
+        IParseTree compilationUnit = parser.ParseCompilationUnit();
 
         bool printTokens = EmitBuildLogMessageFormatted(nameof(StringHelper.SourceFileRewriter_LexerTokens), [], 3);
         if (printTokens)
