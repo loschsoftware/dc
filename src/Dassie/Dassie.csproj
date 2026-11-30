@@ -13,6 +13,7 @@
 
 	<ItemGroup Condition="'$(IsDocFx)' != 'true' and '$(DesignTimeBuild)' != 'true'">
 		<Compile Remove="Parser\Generated\**\*.cs" />
+		<Compile Remove="Parser\New\Generated\**\*.cs" />
 		<Compile Remove="Configuration\Macros\Parser\Generated\**\*.cs" />
 	</ItemGroup>
 
@@ -43,14 +44,16 @@
 	</ItemGroup>
 
 	<Target Name="CompileAntlrParser" BeforeTargets="BeforeCompile" Condition="'$(IsDocFx)' != 'true'">
-		
 		<Exec Command="java -jar $(SolutionDir)tools/antlr-4.13.1-complete.jar -visitor -Dlanguage=CSharp -package Dassie.Parser -o $(ProjectDir)Parser/Generated $(ProjectDir)Parser/DassieLexer.g4 $(ProjectDir)Parser/DassieParser.g4" />
+		<Exec Command="java -jar $(SolutionDir)tools/antlr-4.13.1-complete.jar -visitor -Dlanguage=CSharp -package Dassie.Parser.New -o $(ProjectDir)Parser/New/Generated $(ProjectDir)Parser/New/DassieLexer.g4 $(ProjectDir)Parser/New/DassieParser.g4" />
 		<Exec Command="java -jar $(SolutionDir)tools/antlr-4.13.1-complete.jar -visitor -Dlanguage=CSharp -package Dassie.Configuration.Macros.Parser -o $(ProjectDir)Configuration/Macros/Parser/Generated $(ProjectDir)Configuration/Macros/Parser/MacroLexer.g4 $(ProjectDir)Configuration/Macros/Parser/MacroParser.g4" />
 
 		<ItemGroup>
 			<Compile Include="Parser\Generated\**\*.cs" />
+			<Compile Include="Parser\New\Generated\**\*.cs" />
 			<Compile Include="Configuration\Macros\Parser\Generated\**\*.cs" />
 			<FileWrites Include="Parser\Generated\**\*.cs" />
+			<FileWrites Include="Parser\New\Generated\**\*.cs" />
 			<FileWrites Include="Configuration\Macros\Parser\Generated\**\*.cs" />
 		</ItemGroup>
 	</Target>
