@@ -1210,7 +1210,6 @@ internal class Visitor : DassieParserBaseVisitor<Type>
 
         Type ret = typeof(void);
 
-        // Top-level statements, excluding statement separators, types and top-level functions (which are emitted separately)
         List<IParseTree> statements = context.children
             .Where(c => c is not ITerminalNode && c is not DassieParser.TypeContext && !ignoredTrees.Contains(c))
             .ToList();

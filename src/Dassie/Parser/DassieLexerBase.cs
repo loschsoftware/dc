@@ -7,27 +7,6 @@ using System.IO;
 
 namespace Dassie.Parser;
 
-/// <summary>
-/// Base class of the generated <see cref="DassieLexer"/>. Implements the statement termination rules of the language:
-/// line breaks and semicolons are normalized into a single kind of statement separator (<see cref="DassieLexer.Semicolon"/>)
-/// before the parser sees them, so that the grammar never has to deal with line breaks itself.
-/// </summary>
-/// <remarks>
-/// A line break terminates a statement, unless one of the following applies:
-/// <list type="bullet">
-///     <item>It occurs inside parentheses, brackets or a compiler directive (<c>${ ... }</c>).
-///     Inside braces (code blocks, type bodies, ...), line breaks terminate statements again.</item>
-///     <item>The previous significant token cannot end an expression, e.g. a binary operator, <c>=</c>, <c>,</c> or <c>.</c>
-///     (see <see cref="ContinuesOnNextLine"/>).</item>
-///     <item>The next significant token cannot start a statement and continues the previous line, e.g. <c>.</c> or <c>-&gt;</c>
-///     (see <see cref="ContinuesPreviousLine"/>).</item>
-/// </list>
-/// Furthermore, separators are normalized: consecutive separators are collapsed, separators at the beginning of a file or a
-/// brace block are removed, and every statement is guaranteed to be terminated: a separator is synthesized in front of a
-/// closing brace and in front of the end of the file if the last statement was not already terminated.
-/// Line breaks that do not act as separators are moved to <see cref="DassieLexer.Whitespace_Channel"/>; line breaks that do
-/// act as separators keep their text and position, but are retyped to <see cref="DassieLexer.Semicolon"/>.
-/// </remarks>
 public abstract class DassieLexerBase : Lexer
 {
     private enum Delimiter { Brace, Other }

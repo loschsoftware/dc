@@ -10,9 +10,6 @@ channels { Comments_Channel, Whitespace_Channel }
 
 Ws: [ \t]+ -> channel(Whitespace_Channel);
 
-// The parser never sees line breaks as such: DassieLexerBase either turns them into
-// statement separators (retyped to Semicolon) or moves them to the whitespace channel.
-
 NewLine
 	: ('\r\n' | '\r' | '\n' | '\u0085' | '\u2028' | '\u2029');
 

@@ -90,7 +90,6 @@ internal class TaskAnalyzer
         DassieLexer lexer = new(charStream);
         List<IToken> tokens = lexer
             .GetAllTokens()
-            // Line breaks that terminate statements are retyped to Semicolon by the lexer
             .Where(t => t.Type is not (DassieLexer.Ws or DassieLexer.NewLine or DassieLexer.Semicolon))
             .ToList();
 

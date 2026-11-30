@@ -40,10 +40,6 @@ internal static class SymbolResolver
         public Type NewType { get; set; }
     }
 
-    /// <summary>
-    /// Gets the identifier token of an <see cref="DassieParser.Identifier_atomContext"/> consisting of a single, undotted identifier.
-    /// </summary>
-    /// <returns>The identifier token, or <see langword="null"/> if the identifier is qualified (e.g. 'A.B').</returns>
     public static ITerminalNode SingleIdentifier(this DassieParser.Identifier_atomContext atom)
     {
         ITerminalNode[] identifiers = atom?.full_identifier()?.Identifier();

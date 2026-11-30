@@ -6,12 +6,6 @@ options { tokenVocab = DassieLexer; }
     #pragma warning disable CS0108
 }
 
-// Statement separation:
-// The parser never sees line breaks. DassieLexerBase turns every line break that ends a statement
-// into a Semicolon token and hides all others (e.g. line breaks inside parentheses or after a binary
-// operator). It also guarantees that every statement in a file or brace block is terminated by exactly
-// one Semicolon, so lists of statements are simply written as (item Semicolon)*.
-
 compilation_unit
     : ((import_directive | export_directive | special_symbol) Semicolon)* file_body EOF
     ;
