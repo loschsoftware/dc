@@ -8,10 +8,7 @@ namespace Dassie.Parser;
 public partial class DassieParser
 {
     /// <summary>
-    /// Parses a complete compilation unit using ANTLR's two-stage parsing strategy: the input is first parsed with
-    /// the much faster SLL prediction mode, which yields the same parse tree as full LL prediction for virtually all
-    /// inputs. Only if SLL parsing fails is the input parsed again with full LL prediction, which also produces
-    /// the regular syntax error messages.
+    /// Parses a compilation unit with a two-stage parsing strategy.
     /// </summary>
     /// <returns>The parse tree of the compilation unit.</returns>
     public Compilation_unitContext ParseCompilationUnit()
