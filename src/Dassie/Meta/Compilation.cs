@@ -1,7 +1,6 @@
 ﻿using Dassie.Configuration;
 using Dassie.Data;
 using Dassie.Messages;
-using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -13,7 +12,7 @@ internal sealed class Compilation
     {
         Configuration = configuration ?? DassieConfig.Default;
         InputDocuments = inputDocuments ?? [];
-        DiagnosticManager = new DiagnosticManager(logOut ?? Console.Out);
+        DiagnosticManager = new DiagnosticManager();
     }
 
     public DassieConfig Configuration { get; set; }

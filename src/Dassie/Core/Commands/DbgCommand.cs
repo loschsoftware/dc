@@ -13,6 +13,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using static Dassie.Helpers.TreeExportHelper;
+using NewParser = Dassie.Parser.New;
 
 namespace Dassie.Core.Commands;
 
@@ -279,9 +280,13 @@ internal class DbgCommand : CompilerCommand
 
         if (kind == TreeKind.SyntaxTree)
         {
+            NewParser.DassieLexer newLexer = new(CharStreams.fromString(text));
+            NewParser.DassieParser newParser = new(new CommonTokenStream(newLexer));
+
             DiagnosticManager dm = null;
-            SyntaxTreeGenerator generator = new(dm);
-            SyntaxNode node = generator.Visit(parser.ParseCompilationUnit());
+            SourceText source = null;
+            SyntaxTreeGenerator generator = new(dm, source);
+            SyntaxNode node = generator.Visit(newParser.ParseCompilationUnit());
 
             if (args.Contains("-m") || args.Contains("--mermaid"))
                 LogOut.WriteLine(TreePrinter.PrintMermaid(node));

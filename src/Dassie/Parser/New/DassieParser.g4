@@ -285,7 +285,11 @@ application_expression
     ;
 
 arglist
-    : ((Identifier Colon)? argument_expression) (Comma ((Identifier Colon)? argument_expression))* Double_Comma?
+    : argument (Comma (argument))* Double_Comma?
+    ;
+
+argument
+    : (Identifier Colon)? argument_expression
     ;
 
 // Arguments cannot be unparenthesized assignments ('f (x = 5)'); 'f x = ...' declares a local function.

@@ -1,15 +1,8 @@
-﻿using Antlr4.Runtime;
+﻿using Dassie.Text;
 using System;
 using System.Collections.Generic;
 
 namespace Dassie.Syntax;
-
-internal readonly record struct TextSpan(int Start, int Length)
-{
-    public static TextSpan None { get; } = new(0, 0);
-    public int End => Start + Length;
-    public static TextSpan FromBounds(int start, int end) => new(start, end - start);
-}
 
 internal record SyntaxTrivia
 {
@@ -21,7 +14,7 @@ internal record SyntaxTrivia
 internal record SyntaxToken : SyntaxNode
 {
     public static SyntaxToken None { get; } = new();
-    public override SyntaxKind Kind => SyntaxKind.None;
+    public override SyntaxKind Kind => TokenKind;
     public SyntaxKind TokenKind { get; init; }
 
     public string Text { get; init; }
