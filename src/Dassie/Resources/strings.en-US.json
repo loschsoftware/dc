@@ -844,7 +844,7 @@
   "DocumentationGenerator_Description": "Description",
   "DocumentationGenerator_DassieCompilerDocumentation": "Dassie Compiler Documentation",
   "DocumentationGenerator_Extensions": "Extensions",
-  "DocumentationGenerator_DefinedBy": "Definiert von: {0}",
+  "DocumentationGenerator_DefinedBy": "Defined by: {0}",
   "DocumentationGenerator_Usage": "Usage",
   "DocumentationGenerator_NoHelpDetails": "This command does not specify any help details.",
   "DocumentationGenerator_Subcommands": "Subcommands",

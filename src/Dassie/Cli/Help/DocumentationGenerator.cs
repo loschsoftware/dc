@@ -110,12 +110,12 @@ internal static class DocumentationGenerator
         writer.Heading2(StringHelper.DocumentationGenerator_PackageDetails);
         writer.AppendLine($"|{StringHelper.DocumentationGenerator_Field}|{StringHelper.DocumentationGenerator_Value}|");
         writer.AppendLine("|--|--|");
-        writer.Paragraph($"""
+        writer.AppendLine($"""
             |{StringHelper.PackageCommand_Name}|{extension.Metadata.Name}|
             |{StringHelper.PackageCommand_AuthorNoColon}|{extension.Metadata.Author}|
             |{StringHelper.PackageCommand_Version}|{extension.Metadata.Version}|
             """);
-
+        writer.AppendLine();
         writer.Paragraph($"**{StringHelper.DocumentationGenerator_Hierarchy}**");
 
         List<IExtension> parentHierarchy = [extension];
