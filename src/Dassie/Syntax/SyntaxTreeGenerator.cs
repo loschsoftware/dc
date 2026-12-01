@@ -3,6 +3,7 @@ using Antlr4.Runtime.Misc;
 using Antlr4.Runtime.Tree;
 using Dassie.Messages;
 using Dassie.Parser.New;
+using Dassie.Syntax.Helpers;
 using Dassie.Text;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -73,6 +74,19 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm, SourceText sour
             Text = token.Text,
             Value = token.Text,
             Span = GetSpan(token)
+        };
+    }
+
+    private static SyntaxToken Literal(SyntaxKind kind, ITerminalNode node, object value) => Literal(kind, node?.Symbol, value);
+
+    private static SyntaxToken Literal(SyntaxKind kind, IToken token, object value)
+    {
+        return new()
+        {
+            TokenKind = kind,
+            Text = token.Text,
+            Span = GetSpan(token),
+            Value = value
         };
     }
 
@@ -304,14 +318,20 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm, SourceText sour
         };
     }
 
-    public override SyntaxNode VisitBlock_expression([NotNull] DassieParser.Block_expressionContext context)
-    {
-        return Visit(context.code_block());
-    }
-
     public override SyntaxNode VisitBoolean_atom([NotNull] DassieParser.Boolean_atomContext context)
     {
-        return base.VisitBoolean_atom(context);
+        ITerminalNode node = context.True() ?? context.False();
+        bool value = (bool)LiteralParser.ParseBoolean(node.Symbol.Text).Value;
+        SyntaxKind kind = value ? SyntaxKind.TrueKeyword : SyntaxKind.FalseKeyword;
+
+        return new LiteralExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            LiteralToken = Literal(kind, node, value),
+            Value = value
+        };
     }
 
     public override SyntaxNode VisitByref_expression([NotNull] DassieParser.Byref_expressionContext context)
@@ -444,7 +464,14 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm, SourceText sour
 
     public override SyntaxNode VisitDereference_expression([NotNull] DassieParser.Dereference_expressionContext context)
     {
-        return base.VisitDereference_expression(context);
+        return new UnaryExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            OperatorToken = Token(SyntaxKind.AsteriskToken, context.Asterisk()),
+            Operand = (ExpressionSyntax)Visit(context.arithmetic_expression())
+        };
     }
 
     public override SyntaxNode VisitDictionary_expression([NotNull] DassieParser.Dictionary_expressionContext context)
@@ -1032,7 +1059,17 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm, SourceText sour
 
     public override SyntaxNode VisitReal_atom([NotNull] DassieParser.Real_atomContext context)
     {
-        return base.VisitReal_atom(context);
+        // TODO
+        object value = LiteralParser.ParseReal(context.Real_Literal().Symbol.Text);
+
+        return new LiteralExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            LiteralToken = Literal(SyntaxKind.RealLiteralToken, context.Real_Literal(), value),
+            Value = value
+        };
     }
 
     public override SyntaxNode VisitRemove_handler([NotNull] DassieParser.Remove_handlerContext context)
@@ -1315,12 +1352,26 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm, SourceText sour
 
     public override SyntaxNode VisitUnary_negation_expression([NotNull] DassieParser.Unary_negation_expressionContext context)
     {
-        return base.VisitUnary_negation_expression(context);
+        return new UnaryExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            OperatorToken = Token(SyntaxKind.MinusToken, context.Minus()),
+            Operand = (ExpressionSyntax)Visit(context.arithmetic_expression())
+        };
     }
 
     public override SyntaxNode VisitUnary_plus_expression([NotNull] DassieParser.Unary_plus_expressionContext context)
     {
-        return base.VisitUnary_plus_expression(context);
+        return new UnaryExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            OperatorToken = Token(SyntaxKind.PlusToken, context.Plus()),
+            Operand = (ExpressionSyntax)Visit(context.arithmetic_expression())
+        };
     }
 
     public override SyntaxNode VisitApplication_expression([NotNull] DassieParser.Application_expressionContext context)
@@ -1395,7 +1446,15 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm, SourceText sour
 
     public override SyntaxNode VisitIdentifier_expression([NotNull] DassieParser.Identifier_expressionContext context)
     {
-        return base.VisitIdentifier_expression(context);
+        IdentifierNameSyntax name = IdentifierName(context.Identifier());
+
+        return new NameExpressionSyntax()
+        {
+            FirstToken = name.FirstToken,
+            LastToken = name.LastToken,
+            Span = name.Span,
+            Name = name
+        };
     }
 
     public override SyntaxNode VisitDictionary_entry([NotNull] DassieParser.Dictionary_entryContext context)
