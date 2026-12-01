@@ -29,19 +29,19 @@ options { tokenVocab = DassieLexer; }
 //                           keyword expressions: lambdas, func pointers, if/unless, loops, try, $throw, $lock
 //                           (they extend as far right as possible; as an operand of an operator they need parens)
 //   operator_expression     <-
-//   right_pipe_level        ->
-//   implementation_query    ..?
-//   logical_or / and        ||   &&
-//   or / xor / and          |    ^    &
-//   equality                ==  !=
-//   relational              <  <=  >  >=  :?  <:  <?:
-//   range                   a..b  a..  ..b  ..
-//   shift                   <<  >>
-//   additive                +  -
-//   multiplicative          *  /  %  %%
-//   unary (prefix)          -  +  !  ~  &(byref)  *(dereference)
-//   power_expression        **  (right associative, right operand may be unary: 2 ** -1)
-//   custom operators        a <+> b
+//                           ->
+//                           ..?
+//                           ||   &&
+//                           |    ^    &
+//                           ==  !=
+//                           <  <=  >  >=  :?  <:  <?:
+//   range_level             a..b  a..  ..b  ..
+//   arithmetic_expression   <<  >>
+//                           +  -
+//                           *  /  %  %%
+//                           -  +  !  ~  &(byref)  *(dereference)  (prefix)
+//                           **  (right associative, right operand may be unary: 2 ** -1)
+//                           a <+> b  (custom operators)
 //   application             f x, y  (juxtaposition; arguments extend as far right as possible)
 //   postfix                 a.b  a[T]  f(x)  a::i
 //   primary
@@ -99,9 +99,9 @@ expression
     | assignment_expression                                                                 #plain_expression
     ;
 
+// Attributes, if any, apply to the whole operand: <A> <B> x
 assignment_expression
-    : attribute+ assignment_operand                                                         #attributed_expression
-    | assignment_operand                                                                    #unattributed_expression
+    : attribute* assignment_operand
     ;
 
 assignment_operand
@@ -176,105 +176,49 @@ keyword_expression
     | Lock operator_expression Equals assignment_expression                                 #lock_statement
     ;
 
+// Binary operators from '<-' down to comparisons and type tests, listed from tightest to loosest binding.
+// Each level is a single alternative (e.g. op=(Plus | Minus)), so operators of a level are left associative.
+// Keeping all levels in one left-recursive rule makes an operand cost one parse-tree node instead of one per level.
 operator_expression
-    : operator_expression Arrow_Left right_pipe_level                                       #left_pipe_expression
-    | right_pipe_level                                                                      #left_pipe_operand
+    : operator_expression op=(Less_Than | Less_Equals | Greater_Than | Greater_Equals) operator_expression   #comparison_expression
+    | operator_expression Colon_Question_Mark type_name                                     #isinstance_expression
+    | operator_expression Less_Than_Colon type_name                                         #conversion_expression
+    | operator_expression Less_Than_Question_Mark_Colon type_name                           #safe_conversion_expression
+    | operator_expression op=(Double_Equals | Exclamation_Equals) operator_expression       #equality_expression
+    | operator_expression Ampersand operator_expression                                     #and_expression
+    | operator_expression Caret operator_expression                                         #xor_expression
+    | operator_expression Bar operator_expression                                           #or_expression
+    | operator_expression Double_Ampersand operator_expression                              #logical_and_expression
+    | operator_expression Double_Bar operator_expression                                    #logical_or_expression
+    | operator_expression Double_Dot_Question_Mark operator_expression                      #implementation_query_expression
+    | operator_expression Arrow_Right operator_expression                                   #right_pipe_expression
+    | operator_expression Arrow_Left operator_expression                                    #left_pipe_expression
+    | range_level                                                                           #range_operand
     ;
 
-right_pipe_level
-    : right_pipe_level Arrow_Right implementation_query_level                               #right_pipe_expression
-    | implementation_query_level                                                            #right_pipe_operand
-    ;
-
-implementation_query_level
-    : implementation_query_level Double_Dot_Question_Mark logical_or_level                  #implementation_query_expression
-    | logical_or_level                                                                      #implementation_query_operand
-    ;
-
-logical_or_level
-    : logical_or_level Double_Bar logical_and_level                                         #logical_or_expression
-    | logical_and_level                                                                     #logical_or_operand
-    ;
-
-logical_and_level
-    : logical_and_level Double_Ampersand or_level                                           #logical_and_expression
-    | or_level                                                                              #logical_and_operand
-    ;
-
-or_level
-    : or_level Bar xor_level                                                                #or_expression
-    | xor_level                                                                             #or_operand
-    ;
-
-xor_level
-    : xor_level Caret and_level                                                             #xor_expression
-    | and_level                                                                             #xor_operand
-    ;
-
-and_level
-    : and_level Ampersand equality_level                                                    #and_expression
-    | equality_level                                                                        #and_operand
-    ;
-
-equality_level
-    : equality_level op=(Double_Equals | Exclamation_Equals) relational_level               #equality_expression
-    | relational_level                                                                      #equality_operand
-    ;
-
-relational_level
-    : relational_level op=(Less_Than | Less_Equals | Greater_Than | Greater_Equals) range_level  #comparison_expression
-    | relational_level Colon_Question_Mark type_name                                        #isinstance_expression
-    | relational_level Less_Than_Colon type_name                                            #conversion_expression
-    | relational_level Less_Than_Question_Mark_Colon type_name                              #safe_conversion_expression
-    | range_level                                                                           #relational_operand
-    ;
-
+// Ranges are a separate rule: inside operator_expression, 'a .. -1' could also be read as '(a..) - 1'.
 range_level
-    : range_level Double_Dot shift_level                                                    #delimited_range_expression
+    : range_level Double_Dot arithmetic_expression                                          #delimited_range_expression
     | range_level Double_Dot                                                                #open_ended_range_expression
-    | Double_Dot shift_level                                                                #closed_ended_range_expression
+    | Double_Dot arithmetic_expression                                                      #closed_ended_range_expression
     | Double_Dot                                                                            #full_range_expression
-    | shift_level                                                                           #range_operand
+    | arithmetic_expression                                                                 #arithmetic_operand
     ;
 
-shift_level
-    : shift_level Double_Less_Than additive_level                                           #left_shift_expression
-    | shift_level Double_Greater_Than additive_level                                        #right_shift_expression
-    | additive_level                                                                        #shift_operand
-    ;
-
-additive_level
-    : additive_level Plus multiplicative_level                                              #addition_expression
-    | additive_level Minus multiplicative_level                                             #subtraction_expression
-    | multiplicative_level                                                                  #additive_operand
-    ;
-
-multiplicative_level
-    : multiplicative_level Asterisk unary_level                                             #multiply_expression
-    | multiplicative_level Slash unary_level                                                #divide_expression
-    | multiplicative_level Percent unary_level                                              #remainder_expression
-    | multiplicative_level Double_Percent unary_level                                       #modulus_expression
-    | unary_level                                                                           #multiplicative_operand
-    ;
-
-unary_level
-    : Minus unary_level                                                                     #unary_negation_expression
-    | Plus unary_level                                                                      #unary_plus_expression
-    | Exclamation_Mark unary_level                                                          #logical_negation_expression
-    | Tilde unary_level                                                                     #bitwise_complement_expression
-    | Ampersand unary_level                                                                 #byref_expression
-    | Asterisk unary_level                                                                  #dereference_expression
-    | power_expression                                                                      #unary_operand
-    ;
-
-// Right associative; without '**' this is just its first operand.
-power_expression
-    : custom_operator_level (Double_Asterisk unary_level)?
-    ;
-
-custom_operator_level
-    : custom_operator_level Custom_Operator application_expression                          #custom_operator_binary_expression
-    | application_expression                                                                #custom_operator_operand
+// Tightest to loosest: custom operators, '**' (right associative), prefix operators, multiplicative, additive, shift.
+arithmetic_expression
+    : arithmetic_expression Custom_Operator arithmetic_expression                           #custom_operator_binary_expression
+    | <assoc=right> arithmetic_expression Double_Asterisk arithmetic_expression             #power_expression
+    | Minus arithmetic_expression                                                           #unary_negation_expression
+    | Plus arithmetic_expression                                                            #unary_plus_expression
+    | Exclamation_Mark arithmetic_expression                                                #logical_negation_expression
+    | Tilde arithmetic_expression                                                           #bitwise_complement_expression
+    | Ampersand arithmetic_expression                                                       #byref_expression
+    | Asterisk arithmetic_expression                                                        #dereference_expression
+    | arithmetic_expression op=(Asterisk | Slash | Percent | Double_Percent) arithmetic_expression   #multiplicative_expression
+    | arithmetic_expression op=(Plus | Minus) arithmetic_expression                         #additive_expression
+    | arithmetic_expression op=(Double_Less_Than | Double_Greater_Than) arithmetic_expression #shift_expression
+    | application_expression                                                                #application_operand
     ;
 
 // Juxtaposition call. A first argument cannot start with a token that is also a binary or postfix operator

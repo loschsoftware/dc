@@ -203,11 +203,10 @@ fragment CustomOperatorCharacter
 
 // Custom operators are lexed by maximal munch: 'x=-y' contains the operator '=-' (write 'x = -y').
 // The named form '/name/' needs whitespace on both sides, so 'a/b/c' and '(a/b)*(c/d)' are plain divisions.
-// (The first predicate must not be at the start of the rule: that would disable the lexer's DFA cache for every token.)
 Custom_Operator
 	: Open_Paren CustomOperatorCharacter Close_Paren
 	| CustomOperatorCharacter CustomOperatorCharacter+
-	| Slash {this.IsPrecededByWhitespace()}? IdentifierOrKeyword Slash {this.IsFollowedByWhitespace()}?
+	| Slash IdentifierOrKeyword Slash {this.IsPrecededByWhitespace() && this.IsFollowedByWhitespace()}?
 	;
 
 fragment Integer_Suffix: [sS][bB] | [bB] | [sS] | [uU][sS] | [uU] | [lL] | [uU][lL] | [nN] | [uU][nN];
