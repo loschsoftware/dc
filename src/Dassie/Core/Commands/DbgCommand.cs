@@ -192,7 +192,7 @@ internal class DbgCommand : CompilerCommand
 
     private static int PrintCommandList()
     {
-        LogOut.WriteLine(StringHelper.Format(nameof(StringHelper.DbgCommand_AvailableCommands), string.Join(", ", _commands.Keys.ToList())));
+        LogOut.WriteLine(StringHelper.Format(nameof(StringHelper.DbgCommand_AvailableCommands), string.Join($"{Environment.NewLine}    ", ["", .. _commands.Keys])));
         return 0;
     }
 
