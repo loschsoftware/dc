@@ -260,6 +260,9 @@ internal class DbgCommand : CompilerCommand
             return -1;
         }
 
+        bool hasParserArg = args.Any(a => a.StartsWith("--parser:"));
+        bool useOldParser = hasParserArg && ((string[])["old", "legacy", "v2"]).Contains(args.First(a => a.StartsWith("--parser:")).Split(':')[1]);
+
         string text = File.ReadAllText(args[0]);
         ICharStream charStream = CharStreams.fromString(text);
         DassieLexer lexer = new(charStream);
