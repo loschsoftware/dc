@@ -5,6 +5,8 @@ using System.Collections.Generic;
 
 namespace Dassie.Parser;
 
+#pragma warning disable CS1591
+
 public partial class DassieParser
 {
     /// <summary>

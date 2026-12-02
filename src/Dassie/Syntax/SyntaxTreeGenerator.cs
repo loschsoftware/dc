@@ -11,9 +11,9 @@ using System.Linq;
 
 namespace Dassie.Syntax;
 
-internal partial class SyntaxTreeGenerator(DiagnosticManager dm, SourceText source) : DassieParserBaseVisitor<SyntaxNode>
+internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserBaseVisitor<SyntaxNode>
 {
-    private readonly Errors _errors = new(dm, source);
+    private readonly Errors _errors = new();
 
     private static TextSpan GetSpan(IToken token)
     {

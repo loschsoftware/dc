@@ -5,7 +5,7 @@ namespace Dassie.Syntax;
 
 internal partial class SyntaxTreeGenerator
 {
-    private sealed class Errors(DiagnosticManager dm, SourceText source)
+    private sealed class Errors()
     {
 
     }
