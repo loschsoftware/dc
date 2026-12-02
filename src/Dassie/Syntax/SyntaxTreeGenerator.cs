@@ -274,16 +274,6 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm, SourceText sour
         return base.VisitAssignment_operator(context);
     }
 
-    public override SyntaxNode VisitAtom([NotNull] DassieParser.AtomContext context)
-    {
-        return base.VisitAtom(context);
-    }
-
-    public override SyntaxNode VisitAtom_expression([NotNull] DassieParser.Atom_expressionContext context)
-    {
-        return base.VisitAtom_expression(context);
-    }
-
     public override SyntaxNode VisitAttribute([NotNull] DassieParser.AttributeContext context)
     {
         return base.VisitAttribute(context);
@@ -848,11 +838,6 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm, SourceText sour
     public override SyntaxNode VisitMatch_expr([NotNull] DassieParser.Match_exprContext context)
     {
         return base.VisitMatch_expr(context);
-    }
-
-    public override SyntaxNode VisitMatch_expression([NotNull] DassieParser.Match_expressionContext context)
-    {
-        return base.VisitMatch_expression(context);
     }
 
     public override SyntaxNode VisitMatch_first_case([NotNull] DassieParser.Match_first_caseContext context)

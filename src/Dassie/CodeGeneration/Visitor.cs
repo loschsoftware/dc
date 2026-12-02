@@ -6019,12 +6019,22 @@ internal class Visitor : DassieParserBaseVisitor<Type>
                 '.' => "Dot",
                 '/' => "Divide",
                 '<' => "Less",
-                '=' => "Equal",
+                '=' => "Equals",
                 '>' => "Greater",
                 '@' => "At",
                 '^' => "Hat",
                 '|' => "Bar",
                 '~' => "Twiddle",
+                '$' => "Dollar",
+                '#' => "Hash",
+                '?' => "Qmark",
+                ':' => "Colon",
+                '(' => "LParen",
+                ')' => "RParen",
+                '[' => "LBrack",
+                ']' => "RBrack",
+                ',' => "Comma",
+                ' ' => "Space",
                 _ => (int)c
             }}"))}";
 
