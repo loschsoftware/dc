@@ -487,7 +487,7 @@ generic_parameter_list
 // ',' always separates parameters; several constraints are written as a tuple type: [T: (IFoo, IBar), U]
 generic_parameter
     : generic_parameter_attribute* generic_parameter_variance? Identifier (Colon type_name)?
-    | (Single_Quote | Double_Quote) Identifier (Colon type_name)?
+    | Single_Quote Single_Quote? Identifier (Colon type_name)?
     ;
 
 generic_parameter_attribute

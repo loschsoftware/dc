@@ -1,4 +1,5 @@
 ﻿using Dassie.Messages;
+using System;
 using System.Diagnostics;
 
 namespace Dassie.Syntax.Helpers;
@@ -14,10 +15,10 @@ internal static class LiteralParser
     public static ParseResult ParseBoolean(string literal)
     {
         if (literal == "true")
-            return new ParseResult(true, true, null);
+            return new(true, true, null);
 
         if (literal == "false")
-            return new ParseResult(true, false, null);
+            return new(true, false, null);
 
         throw new UnreachableException($"Unexpected value '{literal}' for boolean literal.");
     }
@@ -25,5 +26,20 @@ internal static class LiteralParser
     public static ParseResult ParseReal(string literal)
     {
         return ParseResult.Fail;
+    }
+
+    public static ParseResult ParseCharacter(string literal)
+    {
+        throw new NotImplementedException();
+    }
+
+    public static ParseResult ParseString(string literal)
+    {
+        throw new NotImplementedException();
+    }
+
+    public static ParseResult ParseInteger(string literal)
+    {
+        throw new NotImplementedException();
     }
 }

@@ -548,7 +548,6 @@ internal record GenericParameterListSyntax : SyntaxNode
 internal abstract record GenericParameterSyntax : SyntaxNode
 {
     public SyntaxToken Identifier { get; init; } = SyntaxToken.None;
-    public TypeSyntax Type { get; init; }
 }
 
 internal record TypeGenericParameterSyntax : GenericParameterSyntax
@@ -559,16 +558,18 @@ internal record TypeGenericParameterSyntax : GenericParameterSyntax
     public SyntaxToken ColonToken { get; init; }
     public SeparatedSyntaxList<TypeSyntax> Constraints { get; init; } = new();
 
-    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Identifier, Type, Attributes, Variance, ColonToken, Constraints);
+    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Identifier, Attributes, Variance, ColonToken, Constraints);
 }
 
 internal record ValueGenericParameterSyntax : GenericParameterSyntax
 {
     public override SyntaxKind Kind => SyntaxKind.ValueGenericParameter;
     public SyntaxToken QuoteToken { get; init; } = SyntaxToken.None;
+    public SyntaxToken SecondQuoteToken { get; init; } = SyntaxToken.None;
     public SyntaxToken ColonToken { get; init; }
+    public TypeSyntax Type { get; init; }
 
-    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Identifier, Type, QuoteToken, ColonToken);
+    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Identifier, Type, QuoteToken, SecondQuoteToken, ColonToken);
 }
 
 internal record GenericParameterAttributeSyntax : SyntaxNode
@@ -1071,22 +1072,21 @@ internal record DictionaryExpressionSyntax : ExpressionSyntax
 {
     public override SyntaxKind Kind => SyntaxKind.DictionaryExpression;
     public SyntaxToken OpenBracketToken { get; init; } = SyntaxToken.None;
+    public SyntaxToken ColonToken { get; init; } = SyntaxToken.None;
     public SeparatedSyntaxList<KeyValueExpressionSyntax> Elements { get; init; } = new();
     public SyntaxToken CloseBracketToken { get; init; } = SyntaxToken.None;
 
-    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(OpenBracketToken, Elements, CloseBracketToken);
+    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(OpenBracketToken, ColonToken, Elements, CloseBracketToken);
 }
 
 internal record KeyValueExpressionSyntax : ExpressionSyntax
 {
     public override SyntaxKind Kind => SyntaxKind.KeyValueExpression;
-    public SyntaxToken OpenBracketToken { get; init; } = SyntaxToken.None;
     public ExpressionSyntax Key { get; init; }
-    public SyntaxToken CommaToken { get; init; } = SyntaxToken.None;
+    public SyntaxToken ColonToken { get; init; } = SyntaxToken.None;
     public ExpressionSyntax Value { get; init; }
-    public SyntaxToken CloseBracketToken { get; init; } = SyntaxToken.None;
 
-    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(OpenBracketToken, Key, CommaToken, Value, CloseBracketToken);
+    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Key, ColonToken, Value);
 }
 
 internal record RangeExpressionSyntax : ExpressionSyntax
