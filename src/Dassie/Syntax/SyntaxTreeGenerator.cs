@@ -185,6 +185,20 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
         };
     }
 
+    private AttributeListSyntax GetAttributeList(DassieParser.AttributeContext[] attributes)
+    {
+        if (attributes?.Length == 0)
+            return null;
+
+        return new()
+        {
+            FirstToken = ToSyntaxToken(attributes[0].Start),
+            LastToken = ToSyntaxToken(attributes[^1].Stop),
+            Span = GetSpan(attributes[0].Start, attributes[^1].Stop),
+            Attributes = attributes.Select(Visit).Cast<AttributeSyntax>().ToList()
+        };
+    }
+
     public override SyntaxNode VisitAccess_modifier_member_group([NotNull] DassieParser.Access_modifier_member_groupContext context)
     {
         List<SyntaxNode> children = [];
@@ -250,9 +264,34 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitAnonymous_function_expression([NotNull] DassieParser.Anonymous_function_expressionContext context)
     {
+        ParameterListSyntax paramList = null;
+
+        if (context.parenthesized_parameter_list() is { } paramContext)
+            paramList = (ParameterListSyntax)Visit(paramContext);
+        else if (context.bare_lambda_parameter() is { } param)
+        {
+            paramList = new()
+            {
+                FirstToken = ToSyntaxToken(param.Start),
+                LastToken = ToSyntaxToken(param.Stop),
+                Span = GetSpan(param.Start, param.Stop),
+                Parameters = new()
+                {
+                    Nodes = [(ParameterSyntax)Visit(param)]
+                }
+            };
+        }
+
         return new LambdaExpressionSyntax()
         {
-
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            ArrowToken = Token(SyntaxKind.EqualsGreaterToken, context.Equals_Greater()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            ReturnType = (TypeSyntax)VisitOrNull(context.type_name()),
+            Parameters = paramList,
+            Body = (ExpressionSyntax)Visit(context.assignment_expression())
         };
     }
 
@@ -311,7 +350,7 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
             FirstToken = ToSyntaxToken(context.Start),
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
-            Left = null, // TODO
+            Left = (ExpressionSyntax)Visit(context.assignment_target()),
             OperatorToken = Token(GetAssignmentOperatorKind(operatorToken), operatorToken),
             Right = (ExpressionSyntax)Visit(context.assignment_expression())
         };
@@ -374,7 +413,7 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
             Span = GetSpan(context),
             BangToken = Token(SyntaxKind.ExclamationMarkToken, context.Exclamation_Mark()),
             ImportKeyword = Token(SyntaxKind.ImportKeyword, context.Import()),
-            Names =  new()
+            Names = new()
             {
                 Nodes = context.full_identifier().Select(f => (NameSyntax)Visit(f)).ToList(),
                 Separators = context.Comma().Select(c => Token(SyntaxKind.CommaToken, c)).ToList()
@@ -945,7 +984,7 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
             CloseBracketToken = Token(SyntaxKind.CloseBracketToken, context.Close_Bracket()),
             Arguments = new()
             {
-                Nodes = context.generic_argument()?[..^1].Select(Visit).Cast<GenericArgumentSyntax>().ToList(),
+                Nodes = context.generic_argument().Select(Visit).Cast<GenericArgumentSyntax>().ToList(),
                 Separators = context.Comma().Select(c => Token(SyntaxKind.CommaToken, c)).ToList()
             }
         };
@@ -1078,14 +1117,14 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitIndex_expression([NotNull] DassieParser.Index_expressionContext context)
     {
-        return new BinaryExpressionSyntax()
+        return new IndexExpressionSyntax()
         {
             FirstToken = ToSyntaxToken(context.Start),
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
-            Left = (ExpressionSyntax)Visit(context.postfix_level()),
-            OperatorToken = Token(SyntaxKind.DoubleColonToken, context.Double_Colon()),
-            Right = (ExpressionSyntax)Visit(context.index_operand())
+            Receiver = (ExpressionSyntax)Visit(context.postfix_level()),
+            DoubleColonToken = Token(SyntaxKind.DoubleColonToken, context.Double_Colon()),
+            Index = (ExpressionSyntax)Visit(context.index_operand())
         };
     }
 
@@ -1438,44 +1477,92 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
             FirstToken = ToSyntaxToken(context.Start),
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
-            // TODO
+            OpenBraceToken = Token(SyntaxKind.OpenBraceToken, context.Open_Brace()),
+            CloseBraceToken = Token(SyntaxKind.CloseBraceToken, context.Close_Brace()),
+            Cases = ((IParseTree[])[context.match_first_case(), .. context.match_alternative_case(), context.match_default_case()])
+                .Select(VisitOrNull).Where(n => n != null).Cast<MatchCaseSyntax>().ToList()
         };
     }
 
     public override SyntaxNode VisitMatch_default_case([NotNull] DassieParser.Match_default_caseContext context)
     {
-        return base.VisitMatch_default_case(context);
+        return new MatchCaseSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            MarkerToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            PatternOrCondition = null,
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            Body = (ExpressionSyntax)Visit(context.assignment_expression())
+        };
     }
 
     public override SyntaxNode VisitMatch_expr([NotNull] DassieParser.Match_exprContext context)
     {
-        return base.VisitMatch_expr(context);
+        return new MatchExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            DollarToken = Token(SyntaxKind.DollarSignToken, context.Dollar_Sign()),
+            Expression = (ExpressionSyntax)Visit(context.operator_expression()),
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            Block = (MatchBlockSyntax)Visit(context.match_block())
+        };
     }
 
     public override SyntaxNode VisitMatch_first_case([NotNull] DassieParser.Match_first_caseContext context)
     {
-        return base.VisitMatch_first_case(context);
+        return new MatchCaseSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            MarkerToken = Token(SyntaxKind.QuestionMarkToken, context.Question_Mark()),
+            PatternOrCondition = (ExpressionSyntax)Visit(context.match_case_expression()),
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            Body = (ExpressionSyntax)Visit(context.assignment_expression())
+        };
     }
 
     public override SyntaxNode VisitMember_access_expression([NotNull] DassieParser.Member_access_expressionContext context)
     {
-        return base.VisitMember_access_expression(context);
+        ITerminalNode identifier = context.Identifier();
+        SyntaxToken first = ToSyntaxToken(identifier.Symbol);
+
+        return new MemberAccessExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Receiver = (ExpressionSyntax)Visit(context.postfix_level()),
+            DotToken = Token(SyntaxKind.DotToken, context.Dot()),
+            Name = new IdentifierNameSyntax()
+            {
+                FirstToken = first,
+                LastToken = first,
+                Span = GetSpan(first, first),
+                Identifier = Identifier(identifier)
+            }
+        };
+    }
+
+    private static SyntaxToken GetSingleModifier(IParseTree context)
+    {
+        ITerminalNode modifier = (ITerminalNode)context.GetChild(0);
+        SyntaxKind modifierKind = GetModifierKind(modifier.Symbol);
+        return Token(modifierKind, modifier);
     }
 
     public override SyntaxNode VisitMember_access_modifier([NotNull] DassieParser.Member_access_modifierContext context)
-    {
-        return base.VisitMember_access_modifier(context);
-    }
+        => GetSingleModifier(context);
 
     public override SyntaxNode VisitMember_oop_modifier([NotNull] DassieParser.Member_oop_modifierContext context)
-    {
-        return base.VisitMember_oop_modifier(context);
-    }
+        => GetSingleModifier(context);
 
     public override SyntaxNode VisitMember_special_modifier([NotNull] DassieParser.Member_special_modifierContext context)
-    {
-        return base.VisitMember_special_modifier(context);
-    }
+        => GetSingleModifier(context);
 
     public override SyntaxNode VisitMultiplicative_expression([NotNull] DassieParser.Multiplicative_expressionContext context)
     {
@@ -1526,12 +1613,52 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitParameter([NotNull] DassieParser.ParameterContext context)
     {
-        return base.VisitParameter(context);
+        SyntaxToken valOrVarKeywordToken = null;
+
+        if (context.Val() is ITerminalNode valNode)
+            valOrVarKeywordToken = Token(SyntaxKind.ValKeyword, valNode);
+        else if (context.Var() is ITerminalNode varNode)
+            valOrVarKeywordToken = Token(SyntaxKind.VarKeyword, varNode);
+
+        return new ParameterSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Attributes = new()
+            {
+                FirstToken = ToSyntaxToken(context.attribute().Start),
+                LastToken = ToSyntaxToken(context.attribute().Stop),
+                Span = GetSpan(context.attribute()),
+                Attributes = [(AttributeSyntax)Visit(context.attribute())]
+            },
+            ValOrVarKeyword = valOrVarKeywordToken,
+            Modifier = (ParameterModifierSyntax)VisitOrNull(context.parameter_modifier()),
+            Identifier = Identifier(context.Identifier()),
+            DoubleDotToken = Token(SyntaxKind.DoubleDotToken, context.Double_Dot()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            Type = (TypeSyntax)VisitOrNull(context.type_name()),
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            DefaultValue = (ExpressionSyntax)VisitOrNull(context.expression())
+        };
     }
 
     public override SyntaxNode VisitParameter_modifier([NotNull] DassieParser.Parameter_modifierContext context)
     {
-        return base.VisitParameter_modifier(context);
+        SyntaxToken modifierToken = null;
+
+        if (context.Ampersand_Greater() is ITerminalNode ampGreaterNode)
+            modifierToken = Token(SyntaxKind.AmpersandGreaterToken, ampGreaterNode);
+        else if (context.Less_Ampersand() is ITerminalNode lessAmpNode)
+            modifierToken = Token(SyntaxKind.LessAmpersandToken, lessAmpNode);
+
+        return new ParameterModifierSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            ModifierToken = modifierToken
+        };
     }
 
     public override SyntaxNode VisitPlaceholder([NotNull] DassieParser.PlaceholderContext context)
@@ -1629,17 +1756,42 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitProperty_getter([NotNull] DassieParser.Property_getterContext context)
     {
-        return base.VisitProperty_getter(context);
+        return new AccessorDeclarationSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Keyword = Token(SyntaxKind.GetKeyword, context.Get()),
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            Body = (ExpressionSyntax)Visit(context.expression())
+        };
     }
 
     public override SyntaxNode VisitProperty_or_event_block([NotNull] DassieParser.Property_or_event_blockContext context)
     {
-        return base.VisitProperty_or_event_block(context);
+        return new AccessorBlockSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            OpenBraceToken = Token(SyntaxKind.OpenBraceToken, context.Open_Brace()),
+            CloseBraceToken = Token(SyntaxKind.CloseBraceToken, context.Close_Brace()),
+            Accessors = ((IParseTree[])[.. context.add_handler(), .. context.remove_handler(), .. context.property_getter(), .. context.property_setter()])
+                .Select(VisitOrNull).Where(n => n != null).Cast<AccessorDeclarationSyntax>().ToList()
+        };
     }
 
     public override SyntaxNode VisitProperty_setter([NotNull] DassieParser.Property_setterContext context)
     {
-        return base.VisitProperty_setter(context);
+        return new AccessorDeclarationSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Keyword = Token(SyntaxKind.SetKeyword, context.Set()),
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            Body = (ExpressionSyntax)Visit(context.expression())
+        };
     }
 
     public override SyntaxNode VisitRaise_expression([NotNull] DassieParser.Raise_expressionContext context)
@@ -1669,21 +1821,29 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
     public override SyntaxNode VisitReal_atom([NotNull] DassieParser.Real_atomContext context)
     {
         // TODO
-        object value = LiteralParser.ParseReal(context.Real_Literal().Symbol.Text);
+        LiteralParser.ParseResult result = LiteralParser.ParseReal(context.Real_Literal().Symbol.Text);
 
         return new LiteralExpressionSyntax()
         {
             FirstToken = ToSyntaxToken(context.Start),
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
-            LiteralToken = Literal(SyntaxKind.RealLiteralToken, context.Real_Literal(), value),
-            Value = value
+            LiteralToken = Literal(SyntaxKind.RealLiteralToken, context.Real_Literal(), result.Value),
+            Value = result.Value
         };
     }
 
     public override SyntaxNode VisitRemove_handler([NotNull] DassieParser.Remove_handlerContext context)
     {
-        return base.VisitRemove_handler(context);
+        return new AccessorDeclarationSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Keyword = Token(SyntaxKind.RemoveHandlerKeyword, context.Remove_Handler()),
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            Body = (ExpressionSyntax)Visit(context.expression())
+        };
     }
 
     public override SyntaxNode VisitRethrow_exception([NotNull] DassieParser.Rethrow_exceptionContext context)
@@ -1726,18 +1886,60 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitSpecial_symbol([NotNull] DassieParser.Special_symbolContext context)
     {
-        return base.VisitSpecial_symbol(context);
+        return new SpecialSymbolSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            StartToken = Token(SyntaxKind.SpecialSymbolStartToken, context.Special_Symbol_Start()),
+            Name = Identifier(context.Identifier() ?? context.Import()),
+            Arguments = context.simple_expression()?.Select(Visit).Cast<ExpressionSyntax>().ToList(),
+            CloseBraceToken = Token(SyntaxKind.CloseBraceToken, context.Close_Brace())
+        };
     }
 
     public override SyntaxNode VisitSpecial_symbol_expression([NotNull] DassieParser.Special_symbol_expressionContext context)
     {
-        return base.VisitSpecial_symbol_expression(context);
+        return new SpecialSymbolExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            SpecialSymbol = (SpecialSymbolSyntax)Visit(context.special_symbol())
+        };
     }
 
     public override SyntaxNode VisitString_atom([NotNull] DassieParser.String_atomContext context)
     {
         // TODO: Make separate InterpolatedStringSyntax for interpolated strings
-        return base.VisitString_atom(context);
+
+        ITerminalNode literalNode = context.String_Literal() ?? context.Verbatim_String_Literal();
+        IToken literalToken = literalNode.Symbol;
+        SyntaxKind literalKind = context.String_Literal() != null ? SyntaxKind.StringLiteralToken : SyntaxKind.VerbatimStringLiteralToken;
+        string literalText = literalToken.Text;
+        LiteralParser.ParseResult result = LiteralParser.ParseString(literalText);
+
+        LiteralExpressionSyntax literal = new()
+        {
+            FirstToken = ToSyntaxToken(literalToken),
+            LastToken = ToSyntaxToken(literalToken),
+            Span = GetSpan(literalToken, literalToken),
+            LiteralToken = Literal(literalKind, literalNode, result.Value),
+            Value = result.Value
+        };
+
+        if (context.type_name() is not DassieParser.Type_nameContext typeName)
+            return literal;
+
+        return new ProcessedStringExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            ColonToken = Token(SyntaxKind.ColonToken, context.String_Processor_Colon()),
+            Type = (TypeSyntax)Visit(typeName),
+            Expression = literal
+        };
     }
 
     public override SyntaxNode VisitThis_atom([NotNull] DassieParser.This_atomContext context)
@@ -1753,12 +1955,29 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitTry_branch([NotNull] DassieParser.Try_branchContext context)
     {
-        return base.VisitTry_branch(context);
+        return new TryClauseSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            TryKeyword = Token(SyntaxKind.TryKeyword, context.Try()),
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            Body = (ExpressionSyntax)Visit(context.assignment_expression())
+        };
     }
 
     public override SyntaxNode VisitTry_expression([NotNull] DassieParser.Try_expressionContext context)
     {
-        return base.VisitTry_expression(context);
+        return new TryExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            TryClause = (TryClauseSyntax)Visit(context.try_branch()),
+            Catches = context.catch_branch()?.Select(Visit).Cast<CatchClauseSyntax>().ToList(),
+            Fault = (FaultClauseSyntax)VisitOrNull(context.fault_branch()),
+            Finally = (FinallyClauseSyntax)VisitOrNull(context.finally_branch())
+        };
     }
 
     public override SyntaxNode VisitTuple_expression([NotNull] DassieParser.Tuple_expressionContext context)
@@ -1782,27 +2001,154 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitType([NotNull] DassieParser.TypeContext context)
     {
-        return base.VisitType(context);
-    }
+        ParameterListSyntax primaryParamList = (ParameterListSyntax)VisitOrNull(context.parenthesized_parameter_list());
+        if (context.bare_parameter()?.Length > 0)
+        {
+            IToken first = context.bare_parameter(0).Start;
+            IToken last = context.bare_parameter()[^1].Stop;
 
-    public override SyntaxNode VisitType_access_modifier([NotNull] DassieParser.Type_access_modifierContext context)
-    {
-        return base.VisitType_access_modifier(context);
+            primaryParamList = new()
+            {
+                FirstToken = ToSyntaxToken(first),
+                LastToken = ToSyntaxToken(last),
+                Span = GetSpan(first, last),
+                OpenParenToken = null,
+                CloseParenToken = null,
+                Parameters = new()
+                {
+                    Nodes = context.bare_parameter().Select(Visit).Cast<ParameterSyntax>().ToList(),
+                    Separators = context.Comma()?.Select(c => Token(SyntaxKind.CommaToken, c)).ToList()
+                }
+            };
+        }
+
+        return new TypeDeclarationSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Attributes = GetAttributeList(context.attribute()),
+            Modifiers = GetModifierList([context.type_access_modifier(), context.type_special_modifier()]),
+            TypeKind = (TypeKindSyntax)Visit(context.type_kind()),
+            Identifier = Identifier(context.Identifier()),
+            TypeParameters = (GenericParameterListSyntax)VisitOrNull(context.generic_parameter_list()),
+            PrimaryParameters = primaryParamList,
+            BaseList = (BaseListSyntax)VisitOrNull(context.inheritance_list()),
+            Body = (TypeBodySyntax)Visit(context.type_block())
+        };
     }
 
     public override SyntaxNode VisitType_block([NotNull] DassieParser.Type_blockContext context)
     {
-        return base.VisitType_block(context);
+        if (context.type_name() is DassieParser.Type_nameContext typeName)
+        {
+            return new AliasTypeBodySyntax()
+            {
+                FirstToken = ToSyntaxToken(context.Start),
+                LastToken = ToSyntaxToken(context.Stop),
+                Span = GetSpan(context),
+                Type = (TypeSyntax)Visit(typeName)
+            };
+        }
+
+        List<SyntaxNode> members = [];
+        foreach (IParseTree tree in context.children)
+        {
+            if (tree is not DassieParser.Type_memberContext and not DassieParser.TypeContext and not DassieParser.Access_modifier_member_groupContext)
+                continue;
+
+            members.Add(Visit(tree));
+        }
+
+        return new BlockTypeBodySyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            OpenBraceToken = Token(SyntaxKind.OpenBraceToken, context.Open_Brace()),
+            CloseBraceToken = Token(SyntaxKind.CloseBraceToken, context.Close_Brace()),
+            Members = members
+        };
     }
 
     public override SyntaxNode VisitType_kind([NotNull] DassieParser.Type_kindContext context)
     {
-        return base.VisitType_kind(context);
+        TypeKindSyntax syntax = new()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+        };
+
+        if (context.Ref() is ITerminalNode refNode)
+        {
+            return syntax with
+            {
+                Tokens = [
+                    Token(SyntaxKind.RefKeyword, refNode),
+                    Token(SyntaxKind.TypeKeyword, context.Type())
+                ],
+                Value = TypeKind.Ref
+            };
+        }
+
+        if (context.Val() is ITerminalNode valNode)
+        {
+            SyntaxToken exclamationToken = Token(SyntaxKind.ExclamationMarkToken, context.Exclamation_Mark());
+            SyntaxToken ampersandToken = Token(SyntaxKind.AmpersandToken, context.Ampersand());
+            TypeKind kind = (exclamationToken, ampersandToken) switch
+            {
+                (null, null) => TypeKind.Val,
+                (null, _) => TypeKind.ByRefLikeVal,
+                (_, null) => TypeKind.ReadOnlyVal,
+                _ => TypeKind.ReadOnlyByRefLikeVal
+            };
+
+            return syntax with
+            {
+                Tokens = ((SyntaxToken[])[Token(SyntaxKind.ValKeyword, valNode), exclamationToken, ampersandToken, Token(SyntaxKind.TypeKeyword, context.Type())]).Where(t => t != null).ToList(),
+                Value = kind
+            };
+        }
+
+        if (context.Template() is ITerminalNode templateNode)
+        {
+            return syntax with
+            {
+                Tokens = [Token(SyntaxKind.TemplateKeyword, templateNode)],
+                Value = TypeKind.Template
+            };
+        }
+
+        if (context.Module() is ITerminalNode moduleNode)
+        {
+            return syntax with
+            {
+                Tokens = [Token(SyntaxKind.ModuleKeyword, moduleNode)],
+                Value = TypeKind.Module
+            };
+        }
+
+        return syntax with
+        {
+            Tokens = [Token(SyntaxKind.TypeKeyword, context.Type())],
+            Value = TypeKind.Ref
+        };
     }
 
     public override SyntaxNode VisitType_member([NotNull] DassieParser.Type_memberContext context)
     {
-        return base.VisitType_member(context);
+        if (context.special_symbol() != null)
+            return Visit(context.special_symbol());
+
+        if (context.external_block() != null)
+            return Visit(context.external_block());
+
+        return ((MemberDeclarationSyntax)Visit(context.member_declaration())) with
+        {
+            Attributes = GetAttributeList(context.attribute()),
+            Modifiers = GetModifierList([context.member_access_modifier(), context.member_oop_modifier(), .. context.member_special_modifier()])
+        };
     }
 
     public override SyntaxNode VisitType_name([NotNull] DassieParser.Type_nameContext context)
@@ -1857,11 +2203,6 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
         // TODO: Handle remaining type names
         return base.VisitType_name(context);
-    }
-
-    public override SyntaxNode VisitType_special_modifier([NotNull] DassieParser.Type_special_modifierContext context)
-    {
-        return base.VisitType_special_modifier(context);
     }
 
     public override SyntaxNode VisitUnion_or_tuple_type_member([NotNull] DassieParser.Union_or_tuple_type_memberContext context)
@@ -1945,7 +2286,48 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitTyped_local_declaration([NotNull] DassieParser.Typed_local_declarationContext context)
     {
-        return base.VisitTyped_local_declaration(context);
+        SyntaxToken keywordToken = null;
+
+        if (context.Var() is ITerminalNode var)
+            keywordToken = Token(SyntaxKind.VarKeyword, var);
+        else if (context.Val() is ITerminalNode val)
+            keywordToken = Token(SyntaxKind.ValKeyword, val);
+
+        IToken operatorToken = (context.assignment_operator().GetChild(0) as ITerminalNode).Symbol;
+
+        return new LocalDeclarationOrAssignmentExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            VarOrValKeyword = keywordToken,
+            Identifier = Identifier(context.Identifier()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            Type = (TypeSyntax)Visit(context.type_name()),
+            OperatorToken = Token(GetAssignmentOperatorKind(operatorToken), operatorToken),
+            Value = (ExpressionSyntax)Visit(context.assignment_expression())
+        };
+    }
+
+    public override SyntaxNode VisitUninitialized_local_declaration([NotNull] DassieParser.Uninitialized_local_declarationContext context)
+    {
+        SyntaxToken keywordToken = null;
+
+        if (context.Var() is ITerminalNode var)
+            keywordToken = Token(SyntaxKind.VarKeyword, var);
+        else if (context.Val() is ITerminalNode val)
+            keywordToken = Token(SyntaxKind.ValKeyword, val);
+
+        return new LocalDeclarationOrAssignmentExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            VarOrValKeyword = keywordToken,
+            Identifier = Identifier(context.Identifier()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            Type = (TypeSyntax)Visit(context.type_name())
+        };
     }
 
     public override SyntaxNode VisitAssignment_expression([NotNull] DassieParser.Assignment_expressionContext context)
@@ -1974,13 +2356,151 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitAssignment_target([NotNull] DassieParser.Assignment_targetContext context)
     {
-        // Handle VisitTarget_suffix
-        return base.VisitAssignment_target(context);
+        if (context.Asterisk() is { Length: > 0 } stars)
+        {
+            ExpressionSyntax operand = (ExpressionSyntax)Visit(context.postfix_level());
+            SyntaxToken last = ToSyntaxToken(context.Stop);
+
+            for (int i = stars.Length - 1; i >= 0; i--)
+            {
+                SyntaxToken op = Token(SyntaxKind.AsteriskToken, stars[i]);
+                operand = new UnaryExpressionSyntax()
+                {
+                    FirstToken = op,
+                    LastToken = last,
+                    Span = GetSpan(op, last),
+                    OperatorToken = op,
+                    Operand = operand
+                };
+            }
+
+            return operand;
+        }
+
+        if (context.deconstruction_element() is { Length: > 0 } elements)
+        {
+            return new TupleExpressionSyntax()
+            {
+                FirstToken = ToSyntaxToken(context.Start),
+                LastToken = ToSyntaxToken(context.Stop),
+                Span = GetSpan(context),
+                OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren()),
+                Elements = new()
+                {
+                    Nodes = elements.Select(Visit).Cast<ExpressionSyntax>().ToList(),
+                    Separators = context.Comma().Select(c => Token(SyntaxKind.CommaToken, c)).ToList()
+                },
+                CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren())
+            };
+        }
+
+        if (context.wildcard_atom() is DassieParser.Wildcard_atomContext wildcard)
+            return Visit(wildcard);
+
+        ExpressionSyntax result = null;
+
+        foreach (IParseTree child in context.children)
+        {
+            result = child switch
+            {
+                ITerminalNode id when id.Symbol.Type == DassieParser.Identifier => NameExpression(id),
+                DassieParser.This_atomContext or DassieParser.Expression_atomContext => (ExpressionSyntax)Visit(child),
+                DassieParser.Call_argumentsContext args => MakeInvocation(result, args, context.Start),
+                DassieParser.Target_suffixContext suffix => ApplyTargetSuffix(result, suffix, context.Start),
+                _ => throw new UnreachableException($"Unexpected child '{child.GetText()}' in assignment target.")
+            };
+        }
+
+        return result;
     }
 
     public override SyntaxNode VisitDeconstruction_element([NotNull] DassieParser.Deconstruction_elementContext context)
     {
-        return base.VisitDeconstruction_element(context);
+        if (context.assignment_target() is DassieParser.Assignment_targetContext target)
+            return Visit(target);
+
+        SyntaxToken keywordToken = null;
+
+        if (context.Var() is ITerminalNode var)
+            keywordToken = Token(SyntaxKind.VarKeyword, var);
+        else if (context.Val() is ITerminalNode val)
+            keywordToken = Token(SyntaxKind.ValKeyword, val);
+
+        return new DeclarationExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            VarOrValKeyword = keywordToken,
+            Identifier = Identifier(context.Identifier())
+        };
+    }
+
+    private static NameExpressionSyntax NameExpression(ITerminalNode identifier)
+    {
+        IdentifierNameSyntax name = IdentifierName(identifier);
+
+        return new NameExpressionSyntax()
+        {
+            FirstToken = name.FirstToken,
+            LastToken = name.LastToken,
+            Span = name.Span,
+            Name = name
+        };
+    }
+
+    private InvocationExpressionSyntax MakeInvocation(ExpressionSyntax callee, DassieParser.Call_argumentsContext arguments, IToken start)
+    {
+        return new InvocationExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(start),
+            LastToken = ToSyntaxToken(arguments.Stop),
+            Span = GetSpan(start, arguments.Stop),
+            Callee = callee,
+            Arguments = (ArgumentListSyntax)Visit(arguments)
+        };
+    }
+
+    private ExpressionSyntax ApplyTargetSuffix(ExpressionSyntax receiver, DassieParser.Target_suffixContext suffix, IToken start)
+    {
+        SyntaxToken first = ToSyntaxToken(start);
+        SyntaxToken last = ToSyntaxToken(suffix.Stop);
+        TextSpan span = GetSpan(start, suffix.Stop);
+
+        if (suffix.Dot() is ITerminalNode dot)
+        {
+            return new MemberAccessExpressionSyntax()
+            {
+                FirstToken = first,
+                LastToken = last,
+                Span = span,
+                Receiver = receiver,
+                DotToken = Token(SyntaxKind.DotToken, dot),
+                Name = IdentifierName(suffix.Identifier())
+            };
+        }
+
+        if (suffix.generic_arg_list() is DassieParser.Generic_arg_listContext typeArguments)
+        {
+            return new GenericInstantiationExpressionSyntax()
+            {
+                FirstToken = first,
+                LastToken = last,
+                Span = span,
+                Expression = receiver,
+                TypeArguments = (GenericArgumentListSyntax)Visit(typeArguments)
+            };
+        }
+
+        return new IndexExpressionSyntax()
+        {
+            FirstToken = first,
+            LastToken = last,
+            Span = span,
+            Receiver = receiver,
+            DoubleColonToken = Token(SyntaxKind.DoubleColonToken, suffix.Double_Colon()),
+            Index = (ExpressionSyntax)Visit(suffix.index_operand())
+        };
     }
 
     public override SyntaxNode VisitUnary_negation_expression([NotNull] DassieParser.Unary_negation_expressionContext context)
@@ -2011,38 +2531,78 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
     {
         return new InvocationExpressionSyntax()
         {
-            // TODO
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Callee = (ExpressionSyntax)Visit(context.postfix_level()),
+            Arguments = (ArgumentListSyntax)Visit(context.arglist())
         };
     }
 
     public override SyntaxNode VisitArgument_expression([NotNull] DassieParser.Argument_expressionContext context)
     {
-        if (context.attribute()?.Length > 0)
-        {
-            return new AttributedExpressionSyntax()
-            {
-                // TODO
-            };
-        }
+        AttributeListSyntax attributes = GetAttributeList(context.attribute());
+        ExpressionSyntax expr = (ExpressionSyntax)(VisitOrNull(context.keyword_expression()) ?? Visit(context.operator_expression()));
 
-        return base.VisitArgument_expression(context);
+        if (attributes == null)
+            return expr;
+
+        return new AttributedExpressionSyntax()
+        {
+            FirstToken = attributes.FirstToken,
+            LastToken = expr.LastToken,
+            Span = GetSpan(attributes.FirstToken, expr.LastToken),
+            Attributes = attributes,
+            Expression = expr
+        };
     }
 
     public override SyntaxNode VisitGeneric_instantiation_expression([NotNull] DassieParser.Generic_instantiation_expressionContext context)
     {
-        return base.VisitGeneric_instantiation_expression(context);
+        return new GenericInstantiationExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Expression = (ExpressionSyntax)Visit(context.postfix_level()),
+            TypeArguments = (GenericArgumentListSyntax)Visit(context.generic_arg_list())
+        };
     }
 
     public override SyntaxNode VisitCall_expression([NotNull] DassieParser.Call_expressionContext context)
     {
-        return base.VisitCall_expression(context);
+        return new InvocationExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Callee = (ExpressionSyntax)Visit(context.postfix_level()),
+            Arguments = (ArgumentListSyntax)Visit(context.call_arguments())
+        };
     }
 
     public override SyntaxNode VisitCall_arguments([NotNull] DassieParser.Call_argumentsContext context)
     {
         return new ArgumentListSyntax()
         {
-            // TODO
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Arguments = new()
+            {
+                Nodes = context.expression().Select(e =>
+                {
+                    ExpressionSyntax expr = (ExpressionSyntax)Visit(e);
+                    return new ArgumentSyntax()
+                    {
+                        FirstToken = expr.FirstToken,
+                        LastToken = expr.LastToken,
+                        Span = expr.Span,
+                        Expression = expr
+                    };
+                }).ToList(),
+                Separators = context.Comma()?.Select(c => Token(SyntaxKind.CommaToken, c)).ToList()
+            }
         };
     }
 
@@ -2066,12 +2626,33 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitDictionary_entry([NotNull] DassieParser.Dictionary_entryContext context)
     {
-        return base.VisitDictionary_entry(context);
+        return new KeyValueExpressionSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Key = (ExpressionSyntax)Visit(context.operator_expression()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            Value = (ExpressionSyntax)Visit(context.assignment_expression())
+        };
     }
 
     public override SyntaxNode VisitIdentifier_atom([NotNull] DassieParser.Identifier_atomContext context)
     {
-        return base.VisitIdentifier_atom(context);
+        AttributeListSyntax attributes = GetAttributeList(context.attribute());
+        NameSyntax name = (NameSyntax)Visit(context.full_identifier());
+
+        if (attributes == null)
+            return name;
+
+        return new AttributedNameSyntax()
+        {
+            FirstToken = attributes.FirstToken,
+            LastToken = name.LastToken,
+            Span = GetSpan(attributes.FirstToken, name.LastToken),
+            Attributes = attributes,
+            Name = name
+        };
     }
 
     public override SyntaxNode VisitAttribute_argument([NotNull] DassieParser.Attribute_argumentContext context)
@@ -2089,38 +2670,223 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitTop_level_member([NotNull] DassieParser.Top_level_memberContext context)
     {
-        return base.VisitTop_level_member(context);
+        if (context.external_block() is { } externalBlock)
+            return Visit(externalBlock);
+        
+        if (context.member_declaration() is { } memberDeclaration)
+        {
+            AttributeListSyntax attribList = GetAttributeList(context.attribute());
+            ModifierListSyntax modifierList = GetModifierList([context.member_access_modifier(), context.member_oop_modifier(), .. context.member_special_modifier()]);
+            MemberDeclarationSyntax memberSyntax = (MemberDeclarationSyntax)Visit(memberDeclaration);
+
+            SyntaxToken first = (attribList ?? (SyntaxNode)modifierList ?? memberSyntax).FirstToken;
+            return memberSyntax with
+            {
+                FirstToken = first,
+                LastToken = memberSyntax.LastToken,
+                Span = GetSpan(first, memberSyntax.LastToken),
+                Attributes = attribList,
+                Modifiers = modifierList
+            };
+        }
+
+        if (context.operator_declaration() is { } operatorDeclaration)
+        {
+            AttributeListSyntax attribList = GetAttributeList(context.attribute());
+            OperatorDeclarationSyntax operatorSyntax = (OperatorDeclarationSyntax)Visit(operatorDeclaration);
+
+            SyntaxToken first = (attribList ?? (SyntaxNode)operatorSyntax).FirstToken;
+            return operatorSyntax with
+            {
+                FirstToken = first,
+                LastToken = operatorSyntax.LastToken,
+                Span = GetSpan(first, operatorSyntax.LastToken),
+                Attributes = attribList
+            };
+        }
+
+        throw new UnreachableException("Unexpected alternative for top-level member.");
     }
 
     public override SyntaxNode VisitMethod_or_field_declaration([NotNull] DassieParser.Method_or_field_declarationContext context)
     {
-        return base.VisitMethod_or_field_declaration(context);
+        if (context.generic_parameter_list() != null || context.signature() != null)
+        {
+            (ParameterListSyntax paramList, SyntaxToken colonToken, TypeSyntax retType) = GetSignature(context.signature());
+            colonToken ??= Token(SyntaxKind.ColonToken, context.Colon());
+            retType ??= (TypeSyntax)VisitOrNull(context.type_name());
+
+            return new FunctionDeclarationSyntax()
+            {
+                FirstToken = ToSyntaxToken(context.Start),
+                LastToken = ToSyntaxToken(context.Stop),
+                Span = GetSpan(context),
+                Identifier = Identifier(context.Identifier()),
+                TypeParameters = (GenericParameterListSyntax)VisitOrNull(context.generic_parameter_list()),
+                Parameters = paramList,
+                ColonToken = colonToken,
+                ReturnType = retType,
+                EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+                Body = (ExpressionSyntax)VisitOrNull(context.expression())
+            };
+        }
+
+        SyntaxToken keywordToken = null;
+
+        if (context.Var() is ITerminalNode var)
+            keywordToken = Token(SyntaxKind.VarKeyword, var);
+        else if (context.Val() is ITerminalNode val)
+            keywordToken = Token(SyntaxKind.ValKeyword, val);
+
+        return new FieldDeclarationSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            VarOrValKeyword = keywordToken,
+            Identifier = Identifier(context.Identifier()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            Type = (TypeSyntax)VisitOrNull(context.type_name()),
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            Initializer = (ExpressionSyntax)VisitOrNull(context.expression())
+        };
     }
 
     public override SyntaxNode VisitProperty_or_event_declaration([NotNull] DassieParser.Property_or_event_declarationContext context)
     {
-        return base.VisitProperty_or_event_declaration(context);
+        AccessorBlockSyntax block = (AccessorBlockSyntax)Visit(context.property_or_event_block());
+
+        if (block.Accessors.Any(a => a.Keyword.Kind is SyntaxKind.AddHandlerKeyword or SyntaxKind.RemoveHandlerKeyword))
+        {
+            return new EventDeclarationSyntax()
+            {
+                FirstToken = ToSyntaxToken(context.Start),
+                LastToken = ToSyntaxToken(context.Stop),
+                Span = GetSpan(context),
+                Identifier = Identifier(context.Identifier()),
+                TypeParameters = (GenericParameterListSyntax)VisitOrNull(context.generic_parameter_list()),
+                ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+                Type = (TypeSyntax)VisitOrNull(context.type_name()),
+                EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+                Accessors = block
+            };
+        }
+
+        return new PropertyDeclarationSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Identifier = Identifier(context.Identifier()),
+            TypeParameters = (GenericParameterListSyntax)VisitOrNull(context.generic_parameter_list()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            Type = (TypeSyntax)VisitOrNull(context.type_name()),
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            Accessors = block
+        };
     }
 
     public override SyntaxNode VisitOperator_declaration([NotNull] DassieParser.Operator_declarationContext context)
     {
-        return base.VisitOperator_declaration(context);
+        (ParameterListSyntax paramList, SyntaxToken colonToken, TypeSyntax retType) = GetSignature(context.signature());
+
+        return new OperatorDeclarationSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            OperatorToken = Token(SyntaxKind.CustomOperatorToken, context.Custom_Operator()),
+            Parameters = paramList,
+            ColonToken = colonToken,
+            ReturnType = retType,
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
+            Body = (ExpressionSyntax)Visit(context.expression())
+        };
     }
 
-    // TODO: (parameter list, colon, return type) GetSignature(DassieParser.SignatureContext context)
+    private (ParameterListSyntax Parameters, SyntaxToken ColonToken, TypeSyntax ReturnType) GetSignature(DassieParser.SignatureContext context)
+    {
+        if (context.type_name() is { } typeName)
+        {
+            return
+            (
+                (ParameterListSyntax)Visit(context.parenthesized_parameter_list()),
+                Token(SyntaxKind.ColonToken, context.Colon()),
+                (TypeSyntax)VisitOrNull(typeName)
+            );
+        }
+
+        return (new()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Parameters = new()
+            {
+                Nodes = context.bare_parameter().Select(Visit).Cast<ParameterSyntax>().ToList(),
+                Separators = context.Comma()?.Select(c => Token(SyntaxKind.CommaToken, c)).ToList()
+            }
+        }, null, null);
+    }
 
     public override SyntaxNode VisitParenthesized_parameter_list([NotNull] DassieParser.Parenthesized_parameter_listContext context)
     {
-        return base.VisitParenthesized_parameter_list(context);
+        return new ParameterListSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren() ?? context.Call_Open_Paren()),
+            CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren()),
+            Parameters = new()
+            {
+                Nodes = context.parameter().Select(Visit).Cast<ParameterSyntax>().ToList(),
+                Separators = context.Comma()?.Select(c => Token(SyntaxKind.CommaToken, c)).ToList()
+            }
+        };
     }
 
     public override SyntaxNode VisitBare_parameter([NotNull] DassieParser.Bare_parameterContext context)
     {
-        return base.VisitBare_parameter(context);
+        SyntaxToken keywordToken = null;
+
+        if (context.Var() is ITerminalNode var)
+            keywordToken = Token(SyntaxKind.VarKeyword, var);
+        else if (context.Val() is ITerminalNode val)
+            keywordToken = Token(SyntaxKind.ValKeyword, val);
+
+        return new ParameterSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            ValOrVarKeyword = keywordToken,
+            Modifier = (ParameterModifierSyntax)VisitOrNull(context.parameter_modifier()),
+            Identifier = Identifier(context.Identifier()),
+            DoubleDotToken = Token(SyntaxKind.DoubleDotToken, context.Double_Dot()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            Type = (TypeSyntax)VisitOrNull(context.type_name())
+        };
     }
 
     public override SyntaxNode VisitBare_lambda_parameter([NotNull] DassieParser.Bare_lambda_parameterContext context)
     {
-        return base.VisitBare_lambda_parameter(context);
+        SyntaxToken keywordToken = null;
+
+        if (context.Var() is ITerminalNode var)
+            keywordToken = Token(SyntaxKind.VarKeyword, var);
+        else if (context.Val() is ITerminalNode val)
+            keywordToken = Token(SyntaxKind.ValKeyword, val);
+
+        return new ParameterSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            ValOrVarKeyword = keywordToken,
+            Modifier = (ParameterModifierSyntax)VisitOrNull(context.parameter_modifier()),
+            Identifier = Identifier(context.Identifier()),
+            DoubleDotToken = Token(SyntaxKind.DoubleDotToken, context.Double_Dot())
+        };
     }
 }

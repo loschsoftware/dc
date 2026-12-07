@@ -256,7 +256,11 @@ internal record PredicateGenericArgumentSyntax : GenericArgumentSyntax
 
 internal abstract record DeclarationSyntax : SyntaxNode;
 
-internal abstract record MemberDeclarationSyntax : DeclarationSyntax;
+internal abstract record MemberDeclarationSyntax : DeclarationSyntax
+{
+    public AttributeListSyntax Attributes { get; init; } = new();
+    public ModifierListSyntax Modifiers { get; init; } = new();
+}
 
 internal record TypeDeclarationSyntax : DeclarationSyntax
 {
@@ -329,8 +333,6 @@ internal record BaseListSyntax : SyntaxNode
 internal record FieldDeclarationSyntax : MemberDeclarationSyntax
 {
     public override SyntaxKind Kind => SyntaxKind.FieldDeclaration;
-    public AttributeListSyntax Attributes { get; init; } = new();
-    public ModifierListSyntax Modifiers { get; init; } = new();
     public SyntaxToken VarOrValKeyword { get; init; }
     public SyntaxToken Identifier { get; init; } = SyntaxToken.None;
     public SyntaxToken ColonToken { get; init; }
@@ -344,8 +346,6 @@ internal record FieldDeclarationSyntax : MemberDeclarationSyntax
 internal record FunctionDeclarationSyntax : MemberDeclarationSyntax
 {
     public override SyntaxKind Kind => SyntaxKind.FunctionDeclaration;
-    public AttributeListSyntax Attributes { get; init; } = new();
-    public ModifierListSyntax Modifiers { get; init; } = new();
     public SyntaxToken Identifier { get; init; } = SyntaxToken.None;
     public GenericParameterListSyntax TypeParameters { get; init; }
     public ParameterListSyntax Parameters { get; init; }
@@ -375,8 +375,6 @@ internal record LocalFunctionDeclarationSyntax : DeclarationSyntax
 internal record OperatorDeclarationSyntax : MemberDeclarationSyntax
 {
     public override SyntaxKind Kind => SyntaxKind.OperatorDeclaration;
-    public AttributeListSyntax Attributes { get; init; } = new();
-    public ModifierListSyntax Modifiers { get; init; } = new();
     public SyntaxToken OperatorToken { get; init; } = SyntaxToken.None;
     public ParameterListSyntax Parameters { get; init; }
     public SyntaxToken ColonToken { get; init; }
@@ -389,8 +387,6 @@ internal record OperatorDeclarationSyntax : MemberDeclarationSyntax
 
 internal abstract record AccessorOwnerDeclarationSyntax : MemberDeclarationSyntax
 {
-    public AttributeListSyntax Attributes { get; init; } = new();
-    public ModifierListSyntax Modifiers { get; init; } = new();
     public SyntaxToken Identifier { get; init; } = SyntaxToken.None;
     public GenericParameterListSyntax TypeParameters { get; init; }
     public SyntaxToken ColonToken { get; init; }
@@ -451,7 +447,6 @@ internal record ExternalBlockSyntax : MemberDeclarationSyntax
 internal record AccessModifierMemberGroupSyntax : MemberDeclarationSyntax
 {
     public override SyntaxKind Kind => SyntaxKind.AccessModifierMemberGroup;
-    public ModifierListSyntax Modifiers { get; init; } = new();
     public SyntaxToken EqualsToken { get; init; } = SyntaxToken.None;
     public SyntaxToken OpenBraceToken { get; init; } = SyntaxToken.None;
     public IReadOnlyList<SyntaxNode> Members { get; init; } = [];
@@ -604,9 +599,9 @@ internal record ProcessedStringExpressionSyntax : ExpressionSyntax
     public override SyntaxKind Kind => SyntaxKind.ProcessedStringExpression;
     public ExpressionSyntax Expression { get; init; }
     public SyntaxToken ColonToken { get; init; }
-    public SyntaxToken IdentifierToken { get; init; }
+    public TypeSyntax Type { get; init; }
 
-    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Expression, ColonToken, IdentifierToken);
+    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Expression, ColonToken, Type);
 }
 
 internal record InterpolatedStringExpressionSyntax : ExpressionSyntax
@@ -770,6 +765,28 @@ internal record IndexExpressionSyntax : ExpressionSyntax
     public ExpressionSyntax Index { get; init; }
 
     public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Receiver, DoubleColonToken, Index);
+}
+
+internal record GenericInstantiationExpressionSyntax : ExpressionSyntax
+{
+    public override SyntaxKind Kind => SyntaxKind.GenericInstantiationExpression;
+    public ExpressionSyntax Expression { get; init; }
+    public GenericArgumentListSyntax TypeArguments { get; init; }
+
+    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Expression, TypeArguments);
+}
+
+/// <summary>
+/// A local declared inside a deconstruction target, e.g. <c>var b</c> in <c>(a, var b) = ...</c>.
+/// </summary>
+internal record DeclarationExpressionSyntax : ExpressionSyntax
+{
+    public override SyntaxKind Kind => SyntaxKind.DeclarationExpression;
+    public SyntaxToken VarOrValKeyword { get; init; }
+    public SyntaxToken Identifier { get; init; } = SyntaxToken.None;
+    public bool IsImplicitDeclarationCandidate => VarOrValKeyword is null;
+
+    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(VarOrValKeyword, Identifier);
 }
 
 internal record ArgumentListSyntax : SyntaxNode

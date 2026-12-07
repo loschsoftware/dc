@@ -76,6 +76,8 @@ internal enum SyntaxKind
     InvocationExpression,
     ElementAccessExpression,
     IndexExpression,
+    GenericInstantiationExpression,
+    DeclarationExpression,
     ArgumentList,
     BracketedArgumentList,
     Argument,

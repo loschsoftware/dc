@@ -96,6 +96,7 @@ expression
     : expression postfix_if_branch                                                          #postfix_if_expression
     | expression postfix_unless_branch                                                      #postfix_unless_expression
     | (Var | Val)? Identifier Colon type_name assignment_operator assignment_expression     #typed_local_declaration
+    | (Var | Val)? Identifier Colon type_name                                               #uninitialized_local_declaration
     | assignment_expression                                                                 #plain_expression
     ;
 
@@ -318,7 +319,7 @@ boolean_atom
     ;
 
 string_atom
-    : (String_Literal | Verbatim_String_Literal) (String_Processor_Colon identifier_atom)?
+    : (String_Literal | Verbatim_String_Literal) (String_Processor_Colon type_name)?
     ;
 
 character_atom
@@ -590,13 +591,12 @@ top_level_member
       )
       member_declaration
     | attribute* operator_declaration
-    | (Var | Val)? Identifier Colon type_name
     | external_block
     ;
 
 member_declaration
     : (Var | Val)? Identifier generic_parameter_list? (signature | Colon type_name)? (Equals expression)?   #method_or_field_declaration
-    | Identifier generic_parameter_list? (Colon type_name)? Equals property_or_event_block                 #property_or_event_declaration
+    | Identifier generic_parameter_list? (Colon type_name)? Equals property_or_event_block                  #property_or_event_declaration
     | operator_declaration                                                                                  #custom_operator_declaration
     ;
 
