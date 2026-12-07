@@ -286,8 +286,7 @@ internal class DbgCommand : CompilerCommand
             NewParser.DassieLexer newLexer = new(CharStreams.fromString(text));
             NewParser.DassieParser newParser = new(new CommonTokenStream(newLexer));
 
-            DiagnosticManager dm = null;
-            SyntaxTreeGenerator generator = new(dm);
+            SyntaxTreeGenerator generator = new();
             SyntaxNode node = generator.Visit(newParser.ParseCompilationUnit());
 
             if (args.Contains("-m") || args.Contains("--mermaid"))

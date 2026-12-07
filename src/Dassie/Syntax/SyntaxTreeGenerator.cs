@@ -1,7 +1,6 @@
 ﻿using Antlr4.Runtime;
 using Antlr4.Runtime.Misc;
 using Antlr4.Runtime.Tree;
-using Dassie.Messages;
 using Dassie.Parser.New;
 using Dassie.Syntax.Helpers;
 using Dassie.Text;
@@ -11,10 +10,8 @@ using System.Linq;
 
 namespace Dassie.Syntax;
 
-internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserBaseVisitor<SyntaxNode>
+internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
 {
-    private readonly Errors _errors = new();
-
     private static TextSpan GetSpan(IToken token)
     {
         if (token == null || token.StartIndex < 0)
@@ -436,7 +433,7 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
     public override SyntaxNode VisitBoolean_atom([NotNull] DassieParser.Boolean_atomContext context)
     {
         ITerminalNode node = context.True() ?? context.False();
-        bool value = (bool)LiteralParser.ParseBoolean(node.Symbol.Text).Value;
+        bool value = (bool)LiteralParser.ParseBoolean(node.Symbol.Text);
         SyntaxKind kind = value ? SyntaxKind.TrueKeyword : SyntaxKind.FalseKeyword;
 
         return new LiteralExpressionSyntax()
@@ -479,15 +476,15 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitCharacter_atom([NotNull] DassieParser.Character_atomContext context)
     {
-        LiteralParser.ParseResult literal = LiteralParser.ParseCharacter(context.Character_Literal().Symbol.Text);
+        object value = LiteralParser.ParseCharacter(context.Character_Literal().Symbol.Text);
 
         return new LiteralExpressionSyntax()
         {
             FirstToken = ToSyntaxToken(context.Start),
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
-            LiteralToken = Token(SyntaxKind.CharacterLiteralToken, context.Character_Literal()),
-            Value = literal.Value
+            LiteralToken = Literal(SyntaxKind.CharacterLiteralToken, context.Character_Literal(), value),
+            Value = value
         };
     }
 
@@ -724,7 +721,7 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitExternal_block([NotNull] DassieParser.External_blockContext context)
     {
-        LiteralParser.ParseResult stringLiteral = LiteralParser.ParseString(context.String_Literal().Symbol.Text);
+        object stringValue = LiteralParser.ParseString(context.String_Literal().Symbol.Text);
 
         return new ExternalBlockSyntax()
         {
@@ -732,7 +729,7 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
             ExternKeyword = Token(SyntaxKind.ExternKeyword, context.Extern()),
-            StringLiteral = Literal(SyntaxKind.StringLiteralToken, context.String_Literal(), stringLiteral.Value),
+            StringLiteral = Literal(SyntaxKind.StringLiteralToken, context.String_Literal(), stringValue),
             AsToken = Identifier(context.Identifier()?[0]),
             TypeName = Identifier(context.Identifier()?[1]),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -1239,7 +1236,7 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
             _ => SyntaxKind.IntegerLiteralToken
         };
 
-        LiteralParser.ParseResult result = LiteralParser.ParseInteger(token.Text);
+        object value = LiteralParser.ParseInteger(token.Text);
 
         return new LiteralExpressionSyntax()
         {
@@ -1247,7 +1244,7 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
             LiteralToken = Token(kind, token),
-            Value = result.Value
+            Value = value
         };
     }
 
@@ -1820,16 +1817,15 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
 
     public override SyntaxNode VisitReal_atom([NotNull] DassieParser.Real_atomContext context)
     {
-        // TODO
-        LiteralParser.ParseResult result = LiteralParser.ParseReal(context.Real_Literal().Symbol.Text);
+        object value = LiteralParser.ParseReal(context.Real_Literal().Symbol.Text);
 
         return new LiteralExpressionSyntax()
         {
             FirstToken = ToSyntaxToken(context.Start),
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
-            LiteralToken = Literal(SyntaxKind.RealLiteralToken, context.Real_Literal(), result.Value),
-            Value = result.Value
+            LiteralToken = Literal(SyntaxKind.RealLiteralToken, context.Real_Literal(), value),
+            Value = value
         };
     }
 
@@ -1917,15 +1913,15 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
         IToken literalToken = literalNode.Symbol;
         SyntaxKind literalKind = context.String_Literal() != null ? SyntaxKind.StringLiteralToken : SyntaxKind.VerbatimStringLiteralToken;
         string literalText = literalToken.Text;
-        LiteralParser.ParseResult result = LiteralParser.ParseString(literalText);
+        object value = LiteralParser.ParseString(literalText);
 
         LiteralExpressionSyntax literal = new()
         {
             FirstToken = ToSyntaxToken(literalToken),
             LastToken = ToSyntaxToken(literalToken),
             Span = GetSpan(literalToken, literalToken),
-            LiteralToken = Literal(literalKind, literalNode, result.Value),
-            Value = result.Value
+            LiteralToken = Literal(literalKind, literalNode, value),
+            Value = value
         };
 
         if (context.type_name() is not DassieParser.Type_nameContext typeName)
@@ -2201,8 +2197,14 @@ internal partial class SyntaxTreeGenerator(DiagnosticManager dm) : DassieParserB
             };
         }
 
-        // TODO: Handle remaining type names
-        return base.VisitType_name(context);
+        return new GenericTypeSyntax()
+        {
+            FirstToken = ToSyntaxToken(context.Start),
+            LastToken = ToSyntaxToken(context.Stop),
+            Span = GetSpan(context),
+            Type = (TypeSyntax)Visit(context.type_name()),
+            Arguments = (GenericArgumentListSyntax)Visit(context.generic_arg_list())
+        };
     }
 
     public override SyntaxNode VisitUnion_or_tuple_type_member([NotNull] DassieParser.Union_or_tuple_type_memberContext context)
