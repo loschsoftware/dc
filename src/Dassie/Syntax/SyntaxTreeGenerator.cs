@@ -184,7 +184,11 @@ internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
 
     private AttributeListSyntax GetAttributeList(DassieParser.AttributeContext[] attributes)
     {
-        if (attributes?.Length == 0)
+        if (attributes == null)
+            return null;
+
+        attributes = attributes.Where(a => a != null).ToArray();
+        if (attributes.Length == 0)
             return null;
 
         return new()
@@ -1622,13 +1626,7 @@ internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
             FirstToken = ToSyntaxToken(context.Start),
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
-            Attributes = new()
-            {
-                FirstToken = ToSyntaxToken(context.attribute().Start),
-                LastToken = ToSyntaxToken(context.attribute().Stop),
-                Span = GetSpan(context.attribute()),
-                Attributes = [(AttributeSyntax)Visit(context.attribute())]
-            },
+            Attributes = GetAttributeList([context.attribute()]),
             ValOrVarKeyword = valOrVarKeywordToken,
             Modifier = (ParameterModifierSyntax)VisitOrNull(context.parameter_modifier()),
             Identifier = Identifier(context.Identifier()),
@@ -2537,7 +2535,7 @@ internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
             Callee = (ExpressionSyntax)Visit(context.postfix_level()),
-            Arguments = (ArgumentListSyntax)Visit(context.arglist())
+            Arguments = (ArgumentListSyntax)VisitOrNull(context.arglist())
         };
     }
 

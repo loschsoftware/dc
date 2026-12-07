@@ -776,9 +776,6 @@ internal record GenericInstantiationExpressionSyntax : ExpressionSyntax
     public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Expression, TypeArguments);
 }
 
-/// <summary>
-/// A local declared inside a deconstruction target, e.g. <c>var b</c> in <c>(a, var b) = ...</c>.
-/// </summary>
 internal record DeclarationExpressionSyntax : ExpressionSyntax
 {
     public override SyntaxKind Kind => SyntaxKind.DeclarationExpression;
