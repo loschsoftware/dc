@@ -2529,6 +2529,9 @@ internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
 
     public override SyntaxNode VisitApplication_expression([NotNull] DassieParser.Application_expressionContext context)
     {
+        if (context.arglist() == null)
+            return Visit(context.postfix_level());
+
         return new InvocationExpressionSyntax()
         {
             FirstToken = ToSyntaxToken(context.Start),

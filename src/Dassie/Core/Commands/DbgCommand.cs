@@ -1,14 +1,15 @@
 ﻿using Antlr4.Runtime;
 using Antlr4.Runtime.Tree;
 using Dassie.Configuration;
+using Dassie.Debugging;
 using Dassie.Extensions;
-using Dassie.Messages;
 using Dassie.Meta;
 using Dassie.Parser;
 using Dassie.Syntax;
 using Dassie.Text;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -61,64 +62,64 @@ internal class DbgCommand : CompilerCommand
             return ExportMermaid(GetNode(tree));
         }
 
-        public static string PrintMermaid(SyntaxNode node)
+        public static Node GetNode(SyntaxNode node)
         {
-            static Node GetNode(SyntaxNode node)
+            if (node == null)
+                return new("<NULL>", [], [], NodeStyle.Special);
+
+            if (node is SyntaxToken token)
             {
-                if (node == null)
-                    return new("<NULL>", [], [], NodeStyle.Special);
+                string text = token.Text;
 
-                if (node is SyntaxToken token)
-                {
-                    string text = token.Text;
+                if (token.TokenKind == SyntaxKind.EndOfFileToken)
+                    text = "<EOF>";
 
-                    if (token.TokenKind == SyntaxKind.EndOfFileToken)
-                        text = "<EOF>";
+                if (string.IsNullOrEmpty(text))
+                    text = " ";
 
-                    if (string.IsNullOrEmpty(text))
-                        text = " ";
-
-                    return new(text, [], [], NodeStyle.Terminal);
-                }
-
-                IEnumerable<PropertyInfo> props = node.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
-
-                List<(string, IReadOnlyList<Node>)> children = [];
-                PropertyInfo[] childProperties = props
-                    .Where(p => p.PropertyType.IsAssignableTo(typeof(SyntaxNode)))
-                    .Where(p => p.DeclaringType != typeof(SyntaxNode))
-                    .ToArray();
-
-                foreach (PropertyInfo prop in childProperties)
-                    children.Add((prop.Name, [GetNode((SyntaxNode)prop.GetValue(node))]));
-
-                PropertyInfo[] arrayProperties = props
-                    .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition().IsAssignableTo(typeof(IReadOnlyList<>)))
-                    .Where(p => p.PropertyType.GetGenericArguments()[0].IsAssignableTo(typeof(SyntaxNode)))
-                    .Where(p => p.DeclaringType != typeof(SyntaxNode) && p.DeclaringType != typeof(SyntaxToken))
-                    .ToArray();
-
-                foreach (PropertyInfo arrayProp in arrayProperties)
-                {
-                    IReadOnlyList<SyntaxNode> syntaxNodes = (IReadOnlyList<SyntaxNode>)arrayProp.GetValue(node) ?? [];
-                    IReadOnlyList<Node> nodes = syntaxNodes.Select(n => GetNode(n)).ToList();
-                    children.Add((arrayProp.Name, nodes));
-                }
-
-                PropertyInfo[] syntaxListProperties = props
-                    .Where(p => p.PropertyType.IsGenericType && p.PropertyType.BaseType == typeof(SeparatedSyntaxList))
-                    .ToArray();
-
-                foreach (PropertyInfo syntaxListProp in syntaxListProperties)
-                {
-                    IReadOnlyList<SyntaxNode> syntaxNodes = ((SeparatedSyntaxList)syntaxListProp.GetValue(node)).GetChildren().ToList();
-                    IReadOnlyList<Node> nodes = syntaxNodes.Select(n => GetNode(n)).ToList();
-                    children.Add((syntaxListProp.Name, nodes));
-                }
-
-                return new(node.GetType().Name, Data: [], children);
+                return new(text, [], [], NodeStyle.Terminal);
             }
 
+            IEnumerable<PropertyInfo> props = node.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+
+            List<(string, IReadOnlyList<Node>)> children = [];
+            PropertyInfo[] childProperties = props
+                .Where(p => p.PropertyType.IsAssignableTo(typeof(SyntaxNode)))
+                .Where(p => p.DeclaringType != typeof(SyntaxNode))
+                .ToArray();
+
+            foreach (PropertyInfo prop in childProperties)
+                children.Add((prop.Name, [GetNode((SyntaxNode)prop.GetValue(node))]));
+
+            PropertyInfo[] arrayProperties = props
+                .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition().IsAssignableTo(typeof(IReadOnlyList<>)))
+                .Where(p => p.PropertyType.GetGenericArguments()[0].IsAssignableTo(typeof(SyntaxNode)))
+                .Where(p => p.DeclaringType != typeof(SyntaxNode) && p.DeclaringType != typeof(SyntaxToken))
+                .ToArray();
+
+            foreach (PropertyInfo arrayProp in arrayProperties)
+            {
+                IReadOnlyList<SyntaxNode> syntaxNodes = (IReadOnlyList<SyntaxNode>)arrayProp.GetValue(node) ?? [];
+                IReadOnlyList<Node> nodes = syntaxNodes.Select(n => GetNode(n)).ToList();
+                children.Add((arrayProp.Name, nodes));
+            }
+
+            PropertyInfo[] syntaxListProperties = props
+                .Where(p => p.PropertyType.IsGenericType && p.PropertyType.BaseType == typeof(SeparatedSyntaxList))
+                .ToArray();
+
+            foreach (PropertyInfo syntaxListProp in syntaxListProperties)
+            {
+                IReadOnlyList<SyntaxNode> syntaxNodes = ((SeparatedSyntaxList)syntaxListProp.GetValue(node)).GetChildren().ToList();
+                IReadOnlyList<Node> nodes = syntaxNodes.Select(n => GetNode(n)).ToList();
+                children.Add((syntaxListProp.Name, nodes));
+            }
+
+            return new(node.GetType().Name, Data: [], children);
+        }
+
+        public static string PrintMermaid(SyntaxNode node)
+        {
             return ExportMermaid(GetNode(node));
         }
 
@@ -291,6 +292,16 @@ internal class DbgCommand : CompilerCommand
 
             if (args.Contains("-m") || args.Contains("--mermaid"))
                 LogOut.WriteLine(TreePrinter.PrintMermaid(node));
+            else if (args.Contains("-h") || args.Contains("--html"))
+            {
+                string outPath = Path.Combine(Path.GetTempPath(), "Dassie", $"{Guid.NewGuid():N}.html");
+                File.WriteAllText(outPath, TreeHtmlGenerator.Generate(TreePrinter.GetNode(node)));
+                System.Diagnostics.Process.Start(new ProcessStartInfo()
+                {
+                    UseShellExecute = true,
+                    FileName = outPath
+                });
+            }
             else
                 LogOut.WriteLine(TreePrinter.PrintSyntaxNode(node));
 
