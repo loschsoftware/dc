@@ -117,6 +117,21 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         }, token);
     }
 
+    private static string GetIdentifier(ITerminalNode identifier)
+    {
+        if (identifier == null)
+            return "";
+
+        string rawText = identifier.GetText();
+
+        if (!rawText.StartsWith('`'))
+            return rawText;
+
+        return rawText[1..^1]
+            .Replace("^`", "`")
+            .Replace("^^", "^");
+    }
+
     private SyntaxToken Identifier(ITerminalNode node)
     {
         if (node == null)
@@ -126,7 +141,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             TokenKind = SyntaxKind.IdentifierToken,
             Text = node.GetText(),
-            Value = node.GetIdentifier(),
+            Value = GetIdentifier(node),
             Span = GetSpan(node)
         }, node.Symbol);
     }
