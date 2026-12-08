@@ -198,7 +198,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             .ToList();
 
         if (tokens.Count == 0)
-            return new();
+            return null;
 
         return new()
         {
@@ -400,7 +400,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         else if (context.attribute_argument() is DassieParser.Attribute_argumentContext[] args && args.Length > 0)
         {
             SyntaxToken start = ToSyntaxToken(args.First().Start);
-            SyntaxToken end = null;
+            SyntaxToken end = ToSyntaxToken(args.Last().Stop);
 
             SeparatedSyntaxList<ArgumentSyntax> argSyntax = new()
             {
@@ -1031,7 +1031,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
                 Span = GetSpan(context),
                 Identifier = Identifier(context.Identifier()),
                 ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
-                Type = (TypeSyntax)VisitOrNull(context.type_name()),
+                Type = typeSyntax,
                 QuoteToken = Token(SyntaxKind.SingleQuoteToken, context.Single_Quote()[0]),
                 SecondQuoteToken = context.Single_Quote().Length <= 1 ? null : Token(SyntaxKind.SingleQuoteToken, context.Single_Quote()[1])
             };
@@ -1045,6 +1045,14 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             {
                 Nodes = tuple.Members.Nodes.Select(m => (m as NamedTypeMemberSyntax).Type).Cast<TypeSyntax>().ToList(),
                 Separators = tuple.Members.Separators
+            };
+        }
+        else if (typeSyntax != null)
+        {
+            constraints = new()
+            {
+                Nodes = [typeSyntax],
+                Separators = null
             };
         }
 
@@ -2165,10 +2173,22 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         if (context.external_block() != null)
             return Visit(context.external_block());
 
-        return ((MemberDeclarationSyntax)Visit(context.member_declaration())) with
+        AttributeListSyntax attribs = GetAttributeList(context.attribute());
+        ModifierListSyntax modifiers = GetModifierList([context.member_access_modifier(), context.member_oop_modifier(), .. context.member_special_modifier()]);
+
+        MemberDeclarationSyntax syntax = ((MemberDeclarationSyntax)Visit(context.member_declaration())) with
         {
-            Attributes = GetAttributeList(context.attribute()),
-            Modifiers = GetModifierList([context.member_access_modifier(), context.member_oop_modifier(), .. context.member_special_modifier()])
+            Attributes = attribs,
+            Modifiers = modifiers
+        };
+
+        if ((attribs ?? (SyntaxNode)modifiers)?.FirstToken is not { } first)
+            return syntax;
+
+        return syntax with
+        {
+            FirstToken = first,
+            Span = GetSpan(first, syntax.LastToken)
         };
     }
 
@@ -2836,6 +2856,9 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
     private (ParameterListSyntax Parameters, SyntaxToken ColonToken, TypeSyntax ReturnType) GetSignature(DassieParser.SignatureContext context)
     {
+        if (context == null)
+            return (null, null, null);
+
         if (context.type_name() is { } typeName)
         {
             return
