@@ -188,6 +188,7 @@ internal class DbgCommand : CompilerCommand
         ["clear-cache"] = _ => ClearPackageCache(),
         ["clear-temp"] = _ => ClearTempDir(),
         ["print"] = PrintText,
+        ["serialize"] = SerializeTree,
         ["--help"] = _ => PrintCommandList()
     };
 
@@ -285,9 +286,10 @@ internal class DbgCommand : CompilerCommand
         if (kind == TreeKind.SyntaxTree)
         {
             NewParser.DassieLexer newLexer = new(CharStreams.fromString(text));
-            NewParser.DassieParser newParser = new(new CommonTokenStream(newLexer));
+            CommonTokenStream stream = new(newLexer);
+            NewParser.DassieParser newParser = new(stream);
 
-            SyntaxTreeGenerator generator = new();
+            SyntaxTreeGenerator generator = new(stream);
             SyntaxNode node = generator.Visit(newParser.ParseCompilationUnit());
 
             if (args.Contains("-m") || args.Contains("--mermaid"))
@@ -373,5 +375,43 @@ internal class DbgCommand : CompilerCommand
 
         Console.WriteLine(ProjectFileSerializer.MacroParser.Expand(text).Value);
         return 0;
+    }
+
+    private static int SerializeTree(string[] args)
+    {
+        string text = File.ReadAllText(args[0]);
+        NewParser.DassieLexer newLexer = new(CharStreams.fromString(text));
+        CommonTokenStream stream = new(newLexer);
+        NewParser.DassieParser newParser = new(stream);
+        SyntaxTreeGenerator generator = new(stream);
+        SyntaxNode node = generator.Visit(newParser.ParseCompilationUnit());
+
+        Console.WriteLine(PrintNode(node));
+        return 0;
+    }
+
+    private static string PrintNode(SyntaxNode node)
+    {
+        if (node is SyntaxToken st)
+        {
+            StringBuilder sb = new();
+
+            if (st.LeadingTrivia is { } triviaList)
+            {
+                foreach (SyntaxTrivia trivia in triviaList)
+                    sb.Append(trivia.Text);
+            }
+
+            if (!string.IsNullOrWhiteSpace(st.Text))
+                sb.Append(st.Text);
+
+            return sb.ToString();
+        }
+
+        StringBuilder _sb = new();
+        foreach (SyntaxNode child in node.GetChildren())
+            _sb.Append(PrintNode(child));
+
+        return _sb.ToString();
     }
 }

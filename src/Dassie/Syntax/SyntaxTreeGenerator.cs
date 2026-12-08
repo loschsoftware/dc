@@ -10,7 +10,7 @@ using System.Linq;
 
 namespace Dassie.Syntax;
 
-internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
+internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBaseVisitor<SyntaxNode>
 {
     private static TextSpan GetSpan(IToken token)
     {
@@ -48,63 +48,90 @@ internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
 
     private static bool IsEmpty(ParserRuleContext rule) => rule.Stop == null || rule.Stop.TokenIndex < rule.Start.TokenIndex;
 
-    private static SyntaxToken ToSyntaxToken(IToken token)
+    private SyntaxToken WithTrivia(SyntaxToken syntaxToken, IToken token)
+    {
+        if (syntaxToken == null || token == null)
+            return null;
+
+        if (token.TokenIndex < 0)
+            return syntaxToken;
+
+        IList<IToken> leadingTriviaTokens = tokens.GetHiddenTokensToLeft(token.TokenIndex);
+        IList<IToken> trailingTriviaTokens = tokens.GetHiddenTokensToRight(token.TokenIndex);
+
+        return syntaxToken with
+        {
+            LeadingTrivia = leadingTriviaTokens?.Select(t => new SyntaxTrivia()
+            {
+                Text = t.Text,
+                Span = GetSpan(t)
+            }).ToList(),
+
+            TrailingTrivia = trailingTriviaTokens?.Select(t => new SyntaxTrivia()
+            {
+                Text = t.Text,
+                Span = GetSpan(t)
+            }).ToList()
+        };
+    }
+
+    private SyntaxToken ToSyntaxToken(IToken token)
     {
         if (token == null)
             return SyntaxToken.None;
 
-        return new()
+        return WithTrivia(new()
         {
             Text = token.Text,
             Value = token.Text,
             Span = GetSpan(token)
-        };
+        }, token);
     }
 
-    private static SyntaxToken Token(SyntaxKind kind, ITerminalNode terminal) => Token(kind, terminal?.Symbol);
+    private SyntaxToken Token(SyntaxKind kind, ITerminalNode terminal) => Token(kind, terminal?.Symbol);
 
-    private static SyntaxToken Token(SyntaxKind kind, IToken token)
+    private SyntaxToken Token(SyntaxKind kind, IToken token)
     {
         if (token == null)
             return null;
 
-        return new()
+        return WithTrivia(new()
         {
             TokenKind = kind,
             Text = token.Text,
             Value = token.Text,
             Span = GetSpan(token)
-        };
+        }, token);
     }
 
-    private static SyntaxToken Literal(SyntaxKind kind, ITerminalNode node, object value) => Literal(kind, node?.Symbol, value);
+    private SyntaxToken Literal(SyntaxKind kind, ITerminalNode node, object value) => Literal(kind, node?.Symbol, value);
 
-    private static SyntaxToken Literal(SyntaxKind kind, IToken token, object value)
+    private SyntaxToken Literal(SyntaxKind kind, IToken token, object value)
     {
-        return new()
+        return WithTrivia(new()
         {
             TokenKind = kind,
             Text = token.Text,
             Span = GetSpan(token),
             Value = value
-        };
+        }, token);
     }
 
-    private static SyntaxToken Identifier(ITerminalNode node)
+    private SyntaxToken Identifier(ITerminalNode node)
     {
         if (node == null)
             return null;
 
-        return new()
+        return WithTrivia(new()
         {
             TokenKind = SyntaxKind.IdentifierToken,
             Text = node.GetText(),
             Value = node.GetIdentifier(),
             Span = GetSpan(node)
-        };
+        }, node.Symbol);
     }
 
-    private static IdentifierNameSyntax IdentifierName(ITerminalNode node)
+    private IdentifierNameSyntax IdentifierName(ITerminalNode node)
     {
         SyntaxToken identifier = Identifier(node);
 
@@ -163,7 +190,7 @@ internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
         _ => SyntaxKind.None
     };
 
-    private static ModifierListSyntax GetModifierList(IEnumerable<ParserRuleContext> modifiers)
+    private ModifierListSyntax GetModifierList(IEnumerable<ParserRuleContext> modifiers)
     {
         List<SyntaxToken> tokens = modifiers
             .Where(m => m != null)
@@ -1247,7 +1274,7 @@ internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
             FirstToken = ToSyntaxToken(context.Start),
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
-            LiteralToken = Token(kind, token),
+            LiteralToken = Literal(kind, token, value),
             Value = value
         };
     }
@@ -1549,7 +1576,7 @@ internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
         };
     }
 
-    private static SyntaxToken GetSingleModifier(IParseTree context)
+    private SyntaxToken GetSingleModifier(IParseTree context)
     {
         ITerminalNode modifier = (ITerminalNode)context.GetChild(0);
         SyntaxKind modifierKind = GetModifierKind(modifier.Symbol);
@@ -2436,7 +2463,7 @@ internal class SyntaxTreeGenerator : DassieParserBaseVisitor<SyntaxNode>
         };
     }
 
-    private static NameExpressionSyntax NameExpression(ITerminalNode identifier)
+    private NameExpressionSyntax NameExpression(ITerminalNode identifier)
     {
         IdentifierNameSyntax name = IdentifierName(identifier);
 
