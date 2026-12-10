@@ -122,7 +122,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         if (identifier == null)
             return "";
 
-        string rawText = identifier.GetText();
+        string rawText = identifier.Symbol.Text;
 
         if (!rawText.StartsWith('`'))
             return rawText;
