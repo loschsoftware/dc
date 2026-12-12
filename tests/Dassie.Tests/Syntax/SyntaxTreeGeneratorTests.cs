@@ -1,0 +1,217 @@
+using Antlr4.Runtime;
+using Dassie.Parser.New;
+using Dassie.Syntax;
+using Dassie.Text;
+using Assert = Xunit.Assert;
+
+namespace Dassie.Tests.Syntax;
+
+public class SyntaxTreeGeneratorTests
+{
+    private static CompilationUnitSyntax Generate(string source)
+    {
+        DassieLexer lexer = new(CharStreams.fromString(source));
+        CommonTokenStream tokens = new(lexer);
+        DassieParser parser = new(tokens);
+        var context = parser.ParseCompilationUnit();
+        Assert.Equal(0, parser.NumberOfSyntaxErrors);
+
+        return Assert.IsType<CompilationUnitSyntax>(new SyntaxTreeGenerator(tokens).Visit(context));
+    }
+
+    private static T GenerateSingle<T>(string source) where T : SyntaxNode
+        => Assert.IsType<T>(Assert.Single(Generate(source).Body.Items));
+
+    [Fact]
+    public static void EmptyFile_HasEmptyBodyAndZeroWidthEndOfFile()
+    {
+        var root = Generate("");
+
+        Assert.Empty(root.Directives);
+        Assert.Empty(root.Body.Items);
+        Assert.Same(SyntaxToken.None, root.Body.FirstToken);
+        Assert.Same(SyntaxToken.None, root.Body.LastToken);
+        Assert.Equal(new TextSpan(0, 0), root.Body.Span);
+        Assert.Equal(SyntaxKind.EndOfFileToken, root.EndOfFileToken.Kind);
+        Assert.Equal(new TextSpan(0, 0), root.EndOfFileToken.Span);
+    }
+
+    [Fact]
+    public static void CompilationUnit_SeparatesOrderedDirectivesFromBodyItems()
+    {
+        const string source = "!import A, B\nexport E\n1\n2";
+        var root = Generate(source);
+
+        Assert.Collection(root.Directives,
+            directive =>
+            {
+                var import = Assert.IsType<ImportDirectiveSyntax>(directive);
+                Assert.Equal(SyntaxKind.ExclamationMarkToken, import.BangToken.Kind);
+                Assert.Equal(SyntaxKind.ImportKeyword, import.ImportKeyword.Kind);
+                Assert.Equal(SyntaxKind.CommaToken, Assert.Single(import.Names.Separators).Kind);
+                Assert.Collection(import.Names.Nodes,
+                    name => Assert.Equal("A", Assert.IsType<IdentifierNameSyntax>(name).Identifier.Text),
+                    name => Assert.Equal("B", Assert.IsType<IdentifierNameSyntax>(name).Identifier.Text));
+            },
+            directive =>
+            {
+                var export = Assert.IsType<ExportDirectiveSyntax>(directive);
+                Assert.Equal(SyntaxKind.ExportKeyword, export.ExportKeyword.Kind);
+                Assert.Equal("E", Assert.IsType<IdentifierNameSyntax>(export.Name).Identifier.Text);
+            });
+        Assert.Collection(root.Body.Items,
+            item => Assert.Equal(1, Assert.IsType<LiteralExpressionSyntax>(item).Value),
+            item => Assert.Equal(2, Assert.IsType<LiteralExpressionSyntax>(item).Value));
+        Assert.Equal(new TextSpan(source.Length, 0), root.EndOfFileToken.Span);
+    }
+
+    [Fact]
+    public static void QualifiedImport_NestsNamesOnLeftAndTracksPartialSpans()
+    {
+        var root = Generate("import A.B.C");
+        var import = Assert.IsType<ImportDirectiveSyntax>(Assert.Single(root.Directives));
+        var abc = Assert.IsType<QualifiedNameSyntax>(Assert.Single(import.Names.Nodes));
+        var ab = Assert.IsType<QualifiedNameSyntax>(abc.Left);
+
+        Assert.Null(import.BangToken);
+        Assert.Equal("A", Assert.IsType<IdentifierNameSyntax>(ab.Left).Identifier.Text);
+        Assert.Equal("B", Assert.IsType<IdentifierNameSyntax>(ab.Right).Identifier.Text);
+        Assert.Equal("C", Assert.IsType<IdentifierNameSyntax>(abc.Right).Identifier.Text);
+        Assert.Equal(new TextSpan(7, 3), ab.Span);
+        Assert.Equal(new TextSpan(10, 1), abc.DotToken.Span);
+        Assert.Equal(new TextSpan(7, 5), abc.Span);
+        Assert.Empty(root.Body.Items);
+        Assert.Equal(new TextSpan(12, 0), root.Body.Span);
+    }
+
+    [Theory]
+    [InlineData("1'234", SyntaxKind.IntegerLiteralToken, 1234)]
+    [InlineData("42l", SyntaxKind.IntegerLiteralToken, 42L)]
+    [InlineData("3.25", SyntaxKind.RealLiteralToken, 3.25)]
+    [InlineData("true", SyntaxKind.TrueKeyword, true)]
+    [InlineData("false", SyntaxKind.FalseKeyword, false)]
+    [InlineData("'^n'", SyntaxKind.CharacterLiteralToken, '\n')]
+    [InlineData("\"a^nb\"", SyntaxKind.StringLiteralToken, "a\nb")]
+    [InlineData("^\"a^nb\"", SyntaxKind.VerbatimStringLiteralToken, "a^nb")]
+    public static void Literal_PreservesSourceAndDecodesValue(string source, object kind, object value)
+    {
+        var literal = GenerateSingle<LiteralExpressionSyntax>(source);
+
+        Assert.Equal(kind, literal.LiteralToken.Kind);
+        Assert.Equal(source, literal.LiteralToken.Text);
+        Assert.Equal(value, literal.LiteralToken.Value);
+        Assert.Equal(value, literal.Value);
+        Assert.Equal(new TextSpan(0, source.Length), literal.Span);
+        Assert.Equal(literal.Span, literal.LiteralToken.Span);
+    }
+
+    [Fact]
+    public static void EscapedIdentifier_PreservesSpellingAndUnescapesValue()
+    {
+        const string source = "`a^`b^^c`";
+        var expression = GenerateSingle<NameExpressionSyntax>(source);
+        var identifier = Assert.IsType<IdentifierNameSyntax>(expression.Name).Identifier;
+
+        Assert.Equal(SyntaxKind.IdentifierToken, identifier.Kind);
+        Assert.Equal(source, identifier.Text);
+        Assert.Equal("a`b^c", identifier.Value);
+        Assert.Equal(new TextSpan(0, source.Length), identifier.Span);
+    }
+
+    [Fact]
+    public static void BinaryExpression_PreservesTriviaOnBothAdjacentTokens()
+    {
+        var sum = GenerateSingle<BinaryExpressionSyntax>("  1 #[x]# + 2");
+        var one = Assert.IsType<LiteralExpressionSyntax>(sum.Left).LiteralToken;
+
+        Assert.Equal(new TextSpan(2, 11), sum.Span);
+        Assert.Equal(new TextSpan(2, 1), one.Span);
+        Assert.Equal("  ", Assert.Single(one.LeadingTrivia).Text);
+        Assert.Collection(one.TrailingTrivia,
+            space => Assert.Equal(" ", space.Text),
+            comment =>
+            {
+                Assert.Equal("#[x]#", comment.Text);
+                Assert.Equal(new TextSpan(4, 5), comment.Span);
+            },
+            space => Assert.Equal(" ", space.Text));
+        Assert.Equal(one.TrailingTrivia, sum.OperatorToken.LeadingTrivia);
+        Assert.Equal(new TextSpan(10, 1), sum.OperatorToken.Span);
+    }
+
+    [Fact]
+    public static void Arithmetic_NestsMultiplicationInsideAddition()
+    {
+        var sum = GenerateSingle<BinaryExpressionSyntax>("1 + 2 * 3");
+
+        Assert.Equal(SyntaxKind.PlusToken, sum.OperatorToken.Kind);
+        Assert.Equal(1, Assert.IsType<LiteralExpressionSyntax>(sum.Left).Value);
+        var product = Assert.IsType<BinaryExpressionSyntax>(sum.Right);
+        Assert.Equal(SyntaxKind.AsteriskToken, product.OperatorToken.Kind);
+        Assert.Equal(2, Assert.IsType<LiteralExpressionSyntax>(product.Left).Value);
+        Assert.Equal(3, Assert.IsType<LiteralExpressionSyntax>(product.Right).Value);
+        Assert.Equal(new TextSpan(4, 5), product.Span);
+        Assert.Equal("1", sum.FirstToken.Text);
+        Assert.Equal("3", sum.LastToken.Text);
+    }
+
+    [Fact]
+    public static void UnaryMinus_KeepsParenthesesAroundOperand()
+    {
+        var negative = GenerateSingle<UnaryExpressionSyntax>("-(1 + 2)");
+
+        Assert.Equal(SyntaxKind.MinusToken, negative.OperatorToken.Kind);
+        var group = Assert.IsType<ParenthesizedExpressionSyntax>(negative.Operand);
+        Assert.Equal(new TextSpan(1, 1), group.OpenParenToken.Span);
+        Assert.Equal(new TextSpan(7, 1), group.CloseParenToken.Span);
+        Assert.Equal(new TextSpan(2, 5), Assert.IsType<BinaryExpressionSyntax>(group.Expression).Span);
+    }
+
+    [Fact]
+    public static void MemberCall_PreservesReceiverAndSeparatedArguments()
+    {
+        var call = GenerateSingle<InvocationExpressionSyntax>("obj.run(1, 2)");
+        var member = Assert.IsType<MemberAccessExpressionSyntax>(call.Callee);
+        var receiver = Assert.IsType<NameExpressionSyntax>(member.Receiver);
+
+        Assert.Equal("obj", Assert.IsType<IdentifierNameSyntax>(receiver.Name).Identifier.Text);
+        Assert.Equal(SyntaxKind.DotToken, member.DotToken.Kind);
+        Assert.Equal("run", Assert.IsType<IdentifierNameSyntax>(member.Name).Identifier.Text);
+        var arguments = call.Arguments.Arguments;
+        Assert.Collection(arguments.Nodes,
+            arg => Assert.Equal(1, Assert.IsType<LiteralExpressionSyntax>(arg.Expression).Value),
+            arg => Assert.Equal(2, Assert.IsType<LiteralExpressionSyntax>(arg.Expression).Value));
+        Assert.Equal(new TextSpan(9, 1), Assert.Single(arguments.Separators).Span);
+        Assert.Equal(new TextSpan(7, 6), call.Arguments.Span);
+    }
+
+    [Fact]
+    public static void TypedDeclaration_IncludesKeywordTypeAndInitializer()
+    {
+        var declaration = GenerateSingle<LocalDeclarationOrAssignmentExpressionSyntax>("val x: Int = 42");
+
+        Assert.Equal(SyntaxKind.ValKeyword, declaration.VarOrValKeyword.Kind);
+        Assert.Equal("x", declaration.Identifier.Text);
+        Assert.Equal(SyntaxKind.ColonToken, declaration.ColonToken.Kind);
+        var type = Assert.IsType<NameTypeSyntax>(declaration.Type);
+        Assert.Equal("Int", Assert.IsType<IdentifierNameSyntax>(type.Name).Identifier.Text);
+        Assert.Equal(SyntaxKind.EqualsToken, declaration.OperatorToken.Kind);
+        Assert.Equal(42, Assert.IsType<LiteralExpressionSyntax>(declaration.Value).Value);
+    }
+
+    [Fact]
+    public static void Assignment_NestsCompoundAssignmentOnRight()
+    {
+        var outer = GenerateSingle<LocalDeclarationOrAssignmentExpressionSyntax>("x = y += 1");
+
+        Assert.Null(outer.VarOrValKeyword);
+        Assert.Null(outer.ColonToken);
+        Assert.Null(outer.Type);
+        Assert.Equal("x", outer.Identifier.Text);
+        Assert.Equal(SyntaxKind.EqualsToken, outer.OperatorToken.Kind);
+        var inner = Assert.IsType<LocalDeclarationOrAssignmentExpressionSyntax>(outer.Value);
+        Assert.Equal("y", inner.Identifier.Text);
+        Assert.Equal(SyntaxKind.PlusEqualsToken, inner.OperatorToken.Kind);
+        Assert.Equal(1, Assert.IsType<LiteralExpressionSyntax>(inner.Value).Value);
+    }
+}
