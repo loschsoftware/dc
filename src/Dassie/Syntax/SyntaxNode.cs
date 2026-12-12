@@ -1,6 +1,7 @@
 ﻿using Dassie.Text;
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace Dassie.Syntax;
 
@@ -23,6 +24,25 @@ internal record SyntaxToken : SyntaxNode
     public IReadOnlyList<SyntaxTrivia> TrailingTrivia { get; init; } = [];
 
     public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren();
+
+    public override string GetText()
+    {
+        if (Kind != SyntaxKind.EndOfFileToken)
+            return Text;
+
+        return "";
+    }
+
+    public override string GetFullText()
+    {
+        StringBuilder sb = new();
+
+        foreach (SyntaxTrivia trivia in LeadingTrivia ?? [])
+            sb.Append(trivia.Text);
+
+        sb.Append(GetText());
+        return sb.ToString();
+    }
 }
 
 internal abstract record SeparatedSyntaxList
@@ -77,6 +97,26 @@ internal abstract record SyntaxNode
                     break;
             }
         }
+    }
+
+    public virtual string GetText()
+    {
+        StringBuilder sb = new();
+
+        foreach (SyntaxNode child in GetChildren())
+            sb.Append(child.GetText());
+
+        return sb.ToString();
+    }
+
+    public virtual string GetFullText()
+    {
+        StringBuilder sb = new();
+
+        foreach (SyntaxNode child in GetChildren())
+            sb.Append(child.GetFullText());
+
+        return sb.ToString();
     }
 }
 

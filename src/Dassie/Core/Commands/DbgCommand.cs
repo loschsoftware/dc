@@ -386,32 +386,7 @@ internal class DbgCommand : CompilerCommand
         SyntaxTreeGenerator generator = new(stream);
         SyntaxNode node = generator.Visit(newParser.ParseCompilationUnit());
 
-        Console.WriteLine(PrintNode(node));
+        Console.WriteLine(node.GetFullText());
         return 0;
-    }
-
-    private static string PrintNode(SyntaxNode node)
-    {
-        if (node is SyntaxToken st)
-        {
-            StringBuilder sb = new();
-
-            if (st.LeadingTrivia is { } triviaList)
-            {
-                foreach (SyntaxTrivia trivia in triviaList)
-                    sb.Append(trivia.Text);
-            }
-
-            if (!string.IsNullOrWhiteSpace(st.Text))
-                sb.Append(st.Text);
-
-            return sb.ToString();
-        }
-
-        StringBuilder _sb = new();
-        foreach (SyntaxNode child in node.GetChildren())
-            _sb.Append(PrintNode(child));
-
-        return _sb.ToString();
     }
 }

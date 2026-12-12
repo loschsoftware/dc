@@ -8,7 +8,7 @@ internal static partial class SyntaxFactory
         {
             TokenKind = value ? SyntaxKind.TrueKeyword : SyntaxKind.FalseKeyword,
             Value = value,
-            Text = value.ToString()
+            Text = value ? "true" : "false"
         };
     }
 }

@@ -48,6 +48,26 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
     private static bool IsEmpty(ParserRuleContext rule) => rule.Stop == null || rule.Stop.TokenIndex < rule.Start.TokenIndex;
 
+    private List<IToken> GetLeadingTrivia(IToken token)
+    {
+        List<IToken> trivia = [];
+
+        for (int i = token.TokenIndex - 1; i >= 0; i--)
+        {
+            IToken previous = tokens.Get(i);
+
+            if (previous.Channel == TokenConstants.DefaultChannel
+                && previous.Type != DassieLexer.Semicolon)
+                break;
+
+            if (!string.IsNullOrEmpty(previous.Text))
+                trivia.Add(previous);
+        }
+
+        trivia.Reverse();
+        return trivia;
+    }
+
     private SyntaxToken WithTrivia(SyntaxToken syntaxToken, IToken token)
     {
         if (syntaxToken == null || token == null)
@@ -56,7 +76,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         if (token.TokenIndex < 0)
             return syntaxToken;
 
-        IList<IToken> leadingTriviaTokens = tokens.GetHiddenTokensToLeft(token.TokenIndex);
+        IList<IToken> leadingTriviaTokens = GetLeadingTrivia(token);
         IList<IToken> trailingTriviaTokens = tokens.GetHiddenTokensToRight(token.TokenIndex);
 
         return syntaxToken with

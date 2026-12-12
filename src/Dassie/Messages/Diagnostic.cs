@@ -1,10 +1,22 @@
-﻿using Dassie.Text;
+﻿using Dassie.Syntax;
+using Dassie.Text;
 
 namespace Dassie.Messages;
 
-internal record DiagnosticLocation(
+internal abstract record DiagnosticLocation
+{
+    public static DiagnosticLocation None { get; } = new NoLocation();
+
+    private sealed record NoLocation : DiagnosticLocation;
+}
+
+internal sealed record SourceLocation(
     SourceText Text,
-    TextSpan Span);
+    TextSpan Span) : DiagnosticLocation;
+
+internal sealed record SyntaxLocation(
+    SyntaxTree Tree,
+    SyntaxNode Node) : DiagnosticLocation;
 
 internal record DiagnosticTextTemplate(
     string ResourceId,
