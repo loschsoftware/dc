@@ -1,6 +1,7 @@
 ﻿using Dassie.Text;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace Dassie.Syntax;
@@ -99,25 +100,9 @@ internal abstract record SyntaxNode
         }
     }
 
-    public virtual string GetText()
-    {
-        StringBuilder sb = new();
+    public virtual string GetText() => string.Join(" ", GetChildren().Select(n => n.GetText()));
 
-        foreach (SyntaxNode child in GetChildren())
-            sb.Append(child.GetText());
-
-        return sb.ToString();
-    }
-
-    public virtual string GetFullText()
-    {
-        StringBuilder sb = new();
-
-        foreach (SyntaxNode child in GetChildren())
-            sb.Append(child.GetFullText());
-
-        return sb.ToString();
-    }
+    public virtual string GetFullText() => string.Concat(GetChildren().Select(n => n.GetFullText()));
 }
 
 internal record CompilationUnitSyntax : SyntaxNode

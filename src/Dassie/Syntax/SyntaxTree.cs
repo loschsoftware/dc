@@ -26,4 +26,5 @@ internal sealed class SyntaxTree
     }
 
     public string GetText() => Root.GetText();
+    public string GetFullText() => Root.GetFullText();
 }
