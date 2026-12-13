@@ -1535,7 +1535,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
             MarkerToken = Token(SyntaxKind.ColonToken, context.Colon()),
-            PatternOrCondition = (ExpressionSyntax)Visit(context.match_case_expression()),
+            Expression = (ExpressionSyntax)Visit(context.match_case_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.assignment_expression())
         };
@@ -1563,7 +1563,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
             MarkerToken = Token(SyntaxKind.ColonToken, context.Colon()),
-            PatternOrCondition = null,
+            Expression = null,
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.assignment_expression())
         };
@@ -1591,7 +1591,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
             MarkerToken = Token(SyntaxKind.QuestionMarkToken, context.Question_Mark()),
-            PatternOrCondition = (ExpressionSyntax)Visit(context.match_case_expression()),
+            Expression = (ExpressionSyntax)Visit(context.match_case_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.assignment_expression())
         };

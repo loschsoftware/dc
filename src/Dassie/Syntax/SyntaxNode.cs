@@ -960,12 +960,12 @@ internal record MatchCaseSyntax : SyntaxNode
 {
     public override SyntaxKind Kind => SyntaxKind.MatchCase;
     public SyntaxToken MarkerToken { get; init; } = SyntaxToken.None;
-    public ExpressionSyntax PatternOrCondition { get; init; }
+    public ExpressionSyntax Expression { get; init; }
     public SyntaxToken EqualsToken { get; init; } = SyntaxToken.None;
     public ExpressionSyntax Body { get; init; }
-    public bool IsDefault => PatternOrCondition is null;
+    public bool IsDefault => Expression is null;
 
-    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(MarkerToken, PatternOrCondition, EqualsToken, Body);
+    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(MarkerToken, Expression, EqualsToken, Body);
 }
 
 internal record TryExpressionSyntax : ExpressionSyntax
