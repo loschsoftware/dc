@@ -2098,7 +2098,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             TypeParameters = (GenericParameterListSyntax)VisitOrNull(context.generic_parameter_list()),
             PrimaryParameters = primaryParamList,
             BaseList = (BaseListSyntax)VisitOrNull(context.inheritance_list()),
-            Body = (TypeBodySyntax)Visit(context.type_block())
+            Body = (TypeBodySyntax)VisitOrNull(context.type_block())
         };
     }
 

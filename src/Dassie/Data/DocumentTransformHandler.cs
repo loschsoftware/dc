@@ -1,7 +1,6 @@
 ﻿using Dassie.Configuration;
 using Dassie.Extensions;
 using Ganss.IO;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -36,7 +35,7 @@ internal static class DocumentTransformHandler
 
         foreach (Document doc in input)
         {
-            if (transformerList.FirstOrDefault(t => Glob.IsMatch(t.Pattern, doc.FilePath)) is not IDocumentTransformer transformer)
+            if (transformerList.FirstOrDefault(t => Glob.IsMatch(t.Pattern, doc.SymbolicName)) is not IDocumentTransformer transformer)
                 continue;
 
             if (!buckets.TryGetValue(transformer, out List<Document> docs))
@@ -75,7 +74,7 @@ internal static class DocumentTransformHandler
 
         for (int i = 0; i < docs.Count; i++)
         {
-            sb.Append(docs[i].Name);
+            sb.Append(docs[i].SymbolicName);
 
             if (i < docs.Count - 1)
                 sb.Append(", ");

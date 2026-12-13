@@ -21,7 +21,7 @@ internal static class DocumentCommandLineManager
         {
             string name = documentArg.Split(':')[1];
             string value = string.Join(":", documentArg.Split(':')[2..]);
-            docs.Add(new(value, name));
+            docs.Add(new(name, value, DocumentKind.SourceText));
         }
 
         return docs;

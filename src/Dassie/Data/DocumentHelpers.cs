@@ -28,7 +28,7 @@ internal static class DocumentHelpers
                     nameof(StringHelper.DocumentHelpers_SourceFileTooLarge), [path],
                     path);
 
-                return new("", path);
+                return new(path, "", DocumentKind.SourceText);
             }
 
             text = File.ReadAllText(path);
@@ -42,6 +42,6 @@ internal static class DocumentHelpers
                 CompilerExecutableName);
         }
 
-        return new Document(text, path, path);
+        return new(path, text, DocumentKind.SourceText);
     }
 }

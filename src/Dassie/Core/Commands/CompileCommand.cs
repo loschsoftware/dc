@@ -339,7 +339,7 @@ internal class CompileCommand : CompilerCommand
             else
             {
                 foreach (Data.Document doc in documents)
-                    EmitBuildLogMessage($"    - {doc.Name}", 2);
+                    EmitBuildLogMessage($"    - {doc.SymbolicName}", 2);
             }
         }
 

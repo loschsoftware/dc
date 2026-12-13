@@ -44,7 +44,7 @@ public static class FileCompiler
                 path);
         }
 
-        Document doc = new(text, path);
+        Document doc = new(path, text, DocumentKind.SourceText);
         DassieParser parser = DocumentCompiler.CreateParser(doc, config, out string intermediatePath);
 
         return DocumentCompiler.CompileDocument(doc, config, parser.ParseCompilationUnit(), intermediatePath, parser).ToArray();

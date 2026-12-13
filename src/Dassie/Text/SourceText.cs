@@ -1,4 +1,4 @@
-﻿using Dassie.Tests.Internal;
+﻿using Dassie.Data;
 using System;
 using System.Collections.Generic;
 
@@ -36,6 +36,19 @@ internal record SourceText
     {
         SymbolicName = symbolicName;
         Text = text;
+    }
+
+    /// <summary>
+    /// Creates a new instance of <see cref="SourceText"/> based on the specified document.
+    /// </summary>
+    /// <param name="document">The document containing the source text.</param>
+    /// <returns>A new instance of <see cref="SourceText"/> based on the specified document.</returns>
+    public static SourceText FromDocument(Document document)
+    {
+        if (document.Kind is not DocumentKind.SourceText)
+            throw new ArgumentException($"Unexpected document kind '{document.Kind}', expected '{DocumentKind.SourceText}'.", nameof(document));
+
+        return new(document.SymbolicName, document.Text);
     }
 
     private int[] CalculateLineStarts()

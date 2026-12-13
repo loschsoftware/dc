@@ -86,8 +86,8 @@ public static class Compiler
         if (string.IsNullOrEmpty(config.AssemblyFileName))
             config.AssemblyFileName = "program";
 
-        Context.FilePaths.AddRange(documents.Select(d => d.Name));
-        AssemblyName name = new(string.IsNullOrEmpty(config.AssemblyFileName) ? Path.GetFileNameWithoutExtension(documents.First().Name) : config.AssemblyFileName);
+        Context.FilePaths.AddRange(documents.Select(d => d.SymbolicName));
+        AssemblyName name = new(string.IsNullOrEmpty(config.AssemblyFileName) ? Path.GetFileNameWithoutExtension(documents.First().SymbolicName) : config.AssemblyFileName);
         //PersistedAssemblyBuilder ab = AppDomain.CurrentDomain.DefineDynamicAssembly(name, PersistedAssemblyBuilderAccess.RunAndSave);
         PersistedAssemblyBuilder ab = new(name, typeof(object).Assembly);
 

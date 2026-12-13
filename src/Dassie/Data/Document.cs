@@ -1,7 +1,4 @@
-﻿using System.Security.Cryptography;
-using System.Text;
-
-namespace Dassie.Data;
+﻿namespace Dassie.Data;
 
 /// <summary>
 /// Represents the type of a document.
@@ -34,26 +31,15 @@ public enum DocumentKind
 /// Represents a logical document of data, such as Dassie source code.
 /// Most commonly, this corresponds to a file in a file system.
 /// </summary>
-public record Document
+public sealed record Document
 {
-    private readonly string _path;
-    private readonly byte[] _data;
-    private byte[] _hash;
-
-    /// <summary>
-    /// The hash of document data.
-    /// </summary>
-    public byte[] Hash => _hash ??= SHA256.HashData(_data);
+    internal readonly union DocumentData(string, byte[]);
+    private readonly DocumentData _data;
 
     /// <summary>
     /// The identifier of the document, most commonly a file name.
     /// </summary>
-    public string Name { get; }
-
-    /// <summary>
-    /// The file path of the document, if available.
-    /// </summary>
-    public string FilePath => _path ?? Name;
+    public string SymbolicName { get; }
 
     /// <summary>
     /// The type of the document.
@@ -63,72 +49,24 @@ public record Document
     /// <summary>
     /// The text of the document.
     /// </summary>
-    public string Text => Encoding.Unicode.GetString(_data);
+    public string Text => _data.Value as string;
 
     /// <summary>
-    /// The raw data of the document.
+    /// The data of the document.
     /// </summary>
-    public byte[] Data => (byte[])_data.Clone();
+    public byte[] Data => _data.Value as byte[];
 
-    /// <summary>
-    /// Creates a new instance of the <see cref="Document"/> type.
-    /// </summary>
-    /// <param name="text">The text of the document.</param>
-    /// <param name="name">The identifier of the document.</param>
-    public Document(string text, string name)
-        : this(text, name, DocumentKind.SourceText) { }
-
-    /// <summary>
-    /// Creates a new instance of the <see cref="Document"/> type.
-    /// </summary>
-    /// <param name="text">The text of the document.</param>
-    /// <param name="name">The identifier of the document.</param>
-    /// <param name="path">The file path of the document.</param>
-    public Document(string text, string name, string path)
-        : this(text, name, DocumentKind.SourceText, path) { }
-
-    /// <summary>
-    /// Creates a new instance of the <see cref="Document"/> type.
-    /// </summary>
-    /// <param name="text">The text of the document.</param>
-    /// <param name="name">The identifier of the document.</param>
-    /// <param name="kind">The type of the document.</param>
-    public Document(string text, string name, DocumentKind kind)
-        : this(name, Encoding.Unicode.GetBytes(text), kind) { }
-
-    /// <summary>
-    /// Creates a new instance of the <see cref="Document"/> type.
-    /// </summary>
-    /// <param name="text">The text of the document.</param>
-    /// <param name="name">The identifier of the document.</param>
-    /// <param name="kind">The type of the document.</param>
-    /// <param name="path">The file path of the document.</param>
-    public Document(string text, string name, DocumentKind kind, string path)
-        : this(name, Encoding.Unicode.GetBytes(text), kind, path) { }
-
-    /// <summary>
-    /// Creates a new instance of the <see cref="Document"/> type.
-    /// </summary>
-    /// <param name="name">The identifier of the document.</param>
-    /// <param name="data">The data of the document.</param>
-    /// <param name="kind">The type of the document.</param>
-    public Document(string name, byte[] data, DocumentKind kind)
-        : this(name, data, kind, null) { }
-
-    /// <summary>
-    /// Creates a new instance of the <see cref="Document"/> type.
-    /// </summary>
-    /// <param name="name">The identifier of the document.</param>
-    /// <param name="data">The data of the document.</param>
-    /// <param name="kind">The type of the document.</param>
-    /// <param name="path">The file path of the document.</param>
-    public Document(string name, byte[] data, DocumentKind kind, string path)
+    internal Document(string name, DocumentData text, DocumentKind kind)
     {
-        if (!string.IsNullOrEmpty(path))
-            _path = path;
-
-        Name = name;
-        _data = data;
+        SymbolicName = name;
+        _data = text;
         Kind = kind;
     }
+
+    /// <summary>
+    /// Initializes a new <see cref="Document"/> based on the specified file.
+    /// </summary>
+    /// <param name="path">The path to the file.</param>
+    /// <returns>A new instance of <see cref="Document"/> with <see cref="Kind"/> set to <see cref="DocumentKind.SourceText"/>, based on the specified file.</returns>
+    public static Document FromFile(string path) => new(path, File.ReadAllText(path), DocumentKind.SourceText);
 }

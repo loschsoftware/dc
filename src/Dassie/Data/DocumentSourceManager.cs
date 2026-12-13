@@ -36,7 +36,7 @@ internal static class DocumentSourceManager
             IDocumentSource source = ExtensionLoader.DocumentSources.First(d => d.Name == sourceName);
             string text = source.GetText(attribs.ToList(), nodes.ToList());
 
-            if (docs.Any(d => d.Name == source.DocumentName))
+            if (docs.Any(d => d.SymbolicName == source.DocumentName))
             {
                 EmitErrorMessageFormatted(
                     0, 0, 0,
@@ -47,7 +47,7 @@ internal static class DocumentSourceManager
                 continue;
             }
 
-            docs.Add(new(text, source.DocumentName));
+            docs.Add(new(source.DocumentName, text, DocumentKind.SourceText));
         }
 
         return docs;

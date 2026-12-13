@@ -14,10 +14,10 @@ internal static class DocumentCompiler
     public static DassieParser CreateParser(Document document, DassieConfig config, out string intermediatePath)
     {
         if (string.IsNullOrEmpty(CurrentFile.Path))
-            CurrentFile.Path = document.Name;
+            CurrentFile.Path = document.SymbolicName;
 
-        intermediatePath = Path.Combine(TemporaryBuildDirectoryName, Path.GetFileNameWithoutExtension(document.Name) + ".i.ds");
-        EmitBuildLogMessageFormatted(nameof(StringHelper.DocumentCompiler_RewritingDocument), [document.Name, intermediatePath], 2);
+        intermediatePath = Path.Combine(TemporaryBuildDirectoryName, Path.GetFileNameWithoutExtension(document.SymbolicName) + ".i.ds");
+        EmitBuildLogMessageFormatted(nameof(StringHelper.DocumentCompiler_RewritingDocument), [document.SymbolicName, intermediatePath], 2);
 
         string lowered = SourceFileRewriter.Rewrite(document.Text);
 
@@ -40,10 +40,10 @@ internal static class DocumentCompiler
 
     public static List<MessageInfo> CompileDocument(Document document, DassieConfig config, IParseTree compilationUnit, string intermediatePath, DassieParser parser)
     {
-        EmitBuildLogMessageFormatted(nameof(StringHelper.DocumentCompiler_CompilingDocument), [document.Name], 2);
+        EmitBuildLogMessageFormatted(nameof(StringHelper.DocumentCompiler_CompilingDocument), [document.SymbolicName], 2);
 
         SetupBogusAssembly();
-        CurrentFile = Context.GetFile(document.Name);
+        CurrentFile = Context.GetFile(document.SymbolicName);
         CurrentFile.Parser = parser;
 
         if (!config.ImplicitImports || config.NoStdLib)
@@ -55,7 +55,7 @@ internal static class DocumentCompiler
         if (!config.ImplicitTypeAliases || config.NoStdLib)
             CurrentFile.Aliases.Clear();
 
-        CurrentFile.SymbolDocumentWriter = Context.Module.DefineDocument(document.Name);
+        CurrentFile.SymbolDocumentWriter = Context.Module.DefineDocument(document.SymbolicName);
 
         Visitor v = new();
         v.Visit(compilationUnit);
@@ -75,7 +75,7 @@ internal static class DocumentCompiler
     public static List<MessageInfo> DeclareSymbols(Document document, DassieConfig config, IParseTree compilationUnit)
     {
         SetupBogusAssembly();
-        CurrentFile = Context.GetFile(document.Name);
+        CurrentFile = Context.GetFile(document.SymbolicName);
 
         SymbolVisitor visitor = new();
         visitor.Visit(compilationUnit);

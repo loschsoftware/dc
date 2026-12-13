@@ -1,11 +1,13 @@
 ﻿using Antlr4.Runtime;
 using Antlr4.Runtime.Tree;
 using Dassie.Configuration;
+using Dassie.Data;
 using Dassie.Debugging;
 using Dassie.Extensions;
 using Dassie.Meta;
 using Dassie.Parser;
 using Dassie.Syntax;
+using Dassie.Syntax.Synthesis;
 using Dassie.Text;
 using System;
 using System.Collections.Generic;
@@ -379,14 +381,10 @@ internal class DbgCommand : CompilerCommand
 
     private static int SerializeTree(string[] args)
     {
-        string text = File.ReadAllText(args[0]);
-        NewParser.DassieLexer newLexer = new(CharStreams.fromString(text));
-        CommonTokenStream stream = new(newLexer);
-        NewParser.DassieParser newParser = new(stream);
-        SyntaxTreeGenerator generator = new(stream);
-        SyntaxNode node = generator.Visit(newParser.ParseCompilationUnit());
-
-        Console.WriteLine(node.GetFullText());
+        Document document = Document.FromFile(args[0]);
+        SourceText text = SourceText.FromDocument(document);
+        SyntaxTree tree = SyntaxTree.Parse(text);
+        Console.WriteLine(tree.GetFullText());
         return 0;
     }
 }
