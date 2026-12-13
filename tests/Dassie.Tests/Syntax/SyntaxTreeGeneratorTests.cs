@@ -214,4 +214,90 @@ public class SyntaxTreeGeneratorTests
         Assert.Equal(SyntaxKind.PlusEqualsToken, inner.OperatorToken.Kind);
         Assert.Equal(1, Assert.IsType<LiteralExpressionSyntax>(inner.Value).Value);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  \t ")]
+    [InlineData("\r\n\n\t\r\n")]
+    [InlineData("# comment without newline")]
+    [InlineData("#[block]#\n# line\r\n  ")]
+    [InlineData(" \t1  ")]
+    [InlineData("1 # trailing comment")]
+    [InlineData("# header\r\n\r\n\t1  # first\r\n  2\n\n# end\n")]
+    [InlineData("  1 #[left]# + #[right]# 2  \n")]
+    [InlineData("1; 2 ;\t3;")]
+    [InlineData("x = 1 +\r\n\t2\nx")]
+    [InlineData("f(\n  1,\n  2\n)")]
+    public static void GetFullText_PreservesTriviaAndStatementSeparators(string source)
+        => Assert.Equal(source, Generate(source).GetFullText());
+
+    [Theory]
+    [InlineData("1'234 + 42l * 3.25")]
+    [InlineData("true && !false || x != y")]
+    [InlineData("'^n'")]
+    [InlineData("\"a^nb\"")]
+    [InlineData("^\"a^nb\"")]
+    [InlineData("\"Grüße 世界 🌍\" # café")]
+    [InlineData("`a^`b^^c`")]
+    [InlineData("-(1 + 2) * 3 ** 4")]
+    [InlineData("x = y += 1")]
+    [InlineData("var count: int = 0\ncount += 1")]
+    [InlineData("val x: List[int] = [1, 2, 3]")]
+    [InlineData("obj.run(1, 2).value")]
+    [InlineData("f()")]
+    [InlineData("f(1, 2,)")]
+    [InlineData("f( #[empty]# )")]
+    [InlineData("obj.map[int](f(1), g(2, 3))")]
+    [InlineData("f x, y,,")]
+    [InlineData("f x, y")]
+    [InlineData("items::(1..3)")]
+    [InlineData("..")]
+    [InlineData("..5")]
+    [InlineData("2..")]
+    [InlineData("(1, 2, 3)")]
+    [InlineData("@[1, 2, 3]")]
+    [InlineData("[]")]
+    [InlineData("[:]")]
+    [InlineData("[\"a\" : 1, \"b\" : 2]")]
+    [InlineData("{\n    x = 1\n    x + 2\n}")]
+    [InlineData("? x > 0 = x : = -x")]
+    [InlineData("(x: int) => x + 1")]
+    public static void GetFullText_PreservesExpressionSpellingAndPunctuation(string source)
+        => Assert.Equal(source, Generate(source).GetFullText());
+
+    [Theory]
+    [InlineData("import System.Runtime.InteropServices")]
+    [InlineData("!import A, B.C\nexport E\n1\n2")]
+    [InlineData("type Empty")]
+    [InlineData("val type Vector2 (X: float32, Y: float32)")]
+    [InlineData("<StructLayout LayoutKind.Sequential>\r\nval type Point (var X: int, var Y: int)\r\n")]
+    [InlineData("type Box[T] (Value: T)")]
+    [InlineData("type Derived : Base, Other")]
+    [InlineData("type Alias = int")]
+    [InlineData("type Empty = {}")]
+    [InlineData("type Test = {\n    Foo x: int, y: int = x\n    Bar (x: int) = x\n}")]
+    [InlineData("add (x: int, y: int): int = x + y")]
+    [InlineData("add(x: int, y: int) = x + y")]
+    [InlineData("<Example(1, 2)>\ntype Sample")]
+    [InlineData("import System\n\nval type Point (X: int, Y: int)\n\nextern \"lib\" as L = {\n    # draw\n    Draw (p: Point)\n}\n\nL.Draw(Point(1, 2))\n")]
+    [InlineData("identity x = x")]
+    [InlineData("extern \"test\" as T = {\n    A ()\n    B (): int\n    C (x: int)\n    D (x: int): int\n}")]
+    [InlineData("extern \"test\" as T = {\r\n\tE(x: int)\r\n\tF(x: int): int\r\n}")]
+    public static void GetFullText_PreservesDirectivesDeclarationsAndSignatures(string source)
+        => Assert.Equal(source, Generate(source).GetFullText());
+
+    [Fact]
+    public static void GetFullText_SubtreesIncludeLeadingTriviaExactlyOnce()
+    {
+        const string source = "  1 #[before]# +\t2 # end\r\n";
+        var root = Generate(source);
+        var sum = Assert.IsType<BinaryExpressionSyntax>(Assert.Single(root.Body.Items));
+
+        Assert.Equal("  1", sum.Left.GetFullText());
+        Assert.Equal(" #[before]# +", sum.OperatorToken.GetFullText());
+        Assert.Equal("\t2", sum.Right.GetFullText());
+        Assert.Equal("  1 #[before]# +\t2", sum.GetFullText());
+        Assert.Equal(" # end\r\n", root.EndOfFileToken.GetFullText());
+        Assert.Equal(source, root.GetFullText());
+    }
 }

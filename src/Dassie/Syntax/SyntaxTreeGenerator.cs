@@ -1407,47 +1407,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         };
     }
 
-    private (ParameterListSyntax Parameters, SyntaxToken ColonToken, TypeSyntax ReturnType) HandleSignature(DassieParser.SignatureContext context)
-    {
-        if (context == null)
-            return (null, null, null);
-
-        ParameterListSyntax baseParamList = new()
-        {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
-        };
-
-        if (context.parenthesized_parameter_list() is DassieParser.Parenthesized_parameter_listContext paramList)
-        {
-            ParameterListSyntax parameterSyntax = baseParamList with
-            {
-                OpenParenToken = Token(SyntaxKind.OpenParenToken, paramList.Open_Paren()),
-                CloseParenToken = Token(SyntaxKind.CloseParenToken, paramList.Close_Paren()),
-                Parameters = new()
-                {
-                    Nodes = paramList.parameter()?.Select(Visit).Cast<ParameterSyntax>().ToList(),
-                    Separators = paramList.Comma()?.Select(c => Token(SyntaxKind.CommaToken, c)).ToList()
-                }
-            };
-
-            SyntaxToken colonToken = Token(SyntaxKind.ColonToken, context.Colon());
-            TypeSyntax type = (TypeSyntax)VisitOrNull(context.type_name());
-
-            return (parameterSyntax, colonToken, type);
-        }
-
-        return (baseParamList with
-        {
-            Parameters = new()
-            {
-                Nodes = context.bare_parameter()?.Select(Visit).Cast<ParameterSyntax>().ToList(),
-                Separators = context.Comma()?.Select(c => Token(SyntaxKind.CommaToken, c)).ToList()
-            }
-        }, null, null);
-    }
-
     public override SyntaxNode VisitLocal_function([NotNull] DassieParser.Local_functionContext context)
     {
         SyntaxToken keywordToken = null;
@@ -1457,7 +1416,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         else if (context.Val() is ITerminalNode val)
             keywordToken = Token(SyntaxKind.ValKeyword, val);
 
-        (ParameterListSyntax paramList, SyntaxToken colonToken, TypeSyntax retType) = HandleSignature(context.signature());
+        (ParameterListSyntax paramList, SyntaxToken colonToken, TypeSyntax retType) = GetSignature(context.signature());
 
         return new LocalFunctionDeclarationSyntax()
         {
@@ -2674,6 +2633,8 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             FirstToken = ToSyntaxToken(context.Start),
             LastToken = ToSyntaxToken(context.Stop),
             Span = GetSpan(context),
+            OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Call_Open_Paren()),
+            CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren()),
             Arguments = new()
             {
                 Nodes = context.expression().Select(e =>

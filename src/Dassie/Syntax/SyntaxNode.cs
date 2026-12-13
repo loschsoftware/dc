@@ -815,11 +815,13 @@ internal record DeclarationExpressionSyntax : ExpressionSyntax
 internal record ArgumentListSyntax : SyntaxNode
 {
     public override SyntaxKind Kind => SyntaxKind.ArgumentList;
+    public SyntaxToken OpenParenToken { get; init; }
     public SeparatedSyntaxList<ArgumentSyntax> Arguments { get; init; } = new();
     public SyntaxToken DoubleCommaToken { get; init; }
+    public SyntaxToken CloseParenToken { get; init; }
     public bool HasDoubleComma => DoubleCommaToken is not null;
 
-    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Arguments, DoubleCommaToken);
+    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(OpenParenToken, Arguments, DoubleCommaToken, CloseParenToken);
 }
 
 internal record BracketedArgumentListSyntax : SyntaxNode
