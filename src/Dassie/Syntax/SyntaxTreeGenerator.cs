@@ -2098,6 +2098,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             TypeParameters = (GenericParameterListSyntax)VisitOrNull(context.generic_parameter_list()),
             PrimaryParameters = primaryParamList,
             BaseList = (BaseListSyntax)VisitOrNull(context.inheritance_list()),
+            EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (TypeBodySyntax)VisitOrNull(context.type_block())
         };
     }
@@ -2894,13 +2895,13 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         if (context == null)
             return (null, null, null);
 
-        if (context.type_name() is { } typeName)
+        if (context.parenthesized_parameter_list() is { } parameters)
         {
             return
             (
-                (ParameterListSyntax)Visit(context.parenthesized_parameter_list()),
+                (ParameterListSyntax)Visit(parameters),
                 Token(SyntaxKind.ColonToken, context.Colon()),
-                (TypeSyntax)VisitOrNull(typeName)
+                (TypeSyntax)VisitOrNull(context.type_name())
             );
         }
 

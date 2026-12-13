@@ -297,9 +297,10 @@ internal record TypeDeclarationSyntax : DeclarationSyntax
     public GenericParameterListSyntax TypeParameters { get; init; }
     public ParameterListSyntax PrimaryParameters { get; init; }
     public BaseListSyntax BaseList { get; init; }
+    public SyntaxToken EqualsToken { get; init; }
     public TypeBodySyntax Body { get; init; }
 
-    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Attributes, Modifiers, TypeKind, Identifier, TypeParameters, PrimaryParameters, BaseList, Body);
+    public override IEnumerable<SyntaxNode> GetChildren() => EnumerateChildren(Attributes, Modifiers, TypeKind, Identifier, TypeParameters, PrimaryParameters, BaseList, EqualsToken, Body);
 }
 
 internal record TypeKindSyntax : SyntaxNode
