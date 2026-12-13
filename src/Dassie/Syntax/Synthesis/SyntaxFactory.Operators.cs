@@ -5,13 +5,6 @@ namespace Dassie.Syntax.Synthesis;
 
 internal static partial class SyntaxFactory
 {
-    private static SyntaxToken Token(SyntaxKind kind, string text) => new()
-    {
-        TokenKind = kind,
-        Text = text,
-        Value = text
-    };
-
     public static partial class Operators
     {
         private static readonly Dictionary<SyntaxToken, SyntaxToken> _compoundAssignmentOperators = [];
@@ -21,7 +14,6 @@ internal static partial class SyntaxFactory
             if (_compoundAssignmentOperators.TryGetValue(token, out SyntaxToken assignmentToken))
                 return assignmentToken;
 
-            string newText = $"{token.Text}=";
             string newKindFieldName = $"{token.Kind.ToString()[..^5]}EqualsToken";
             SyntaxKind newKind;
 
@@ -30,19 +22,18 @@ internal static partial class SyntaxFactory
             else
                 throw new InvalidOperationException();
 
-            assignmentToken = Token(newKind, newText);
-            return assignmentToken;
+            return Primitives.Token(newKind);
         }
 
-        public static SyntaxToken Plus { get; } = Token(SyntaxKind.PlusToken, "+");
-        public static SyntaxToken Minus { get; } = Token(SyntaxKind.MinusToken, "-");
-        public static SyntaxToken Asterisk { get; } = Token(SyntaxKind.AsteriskToken, "*");
-        public static SyntaxToken DoubleAsterisk { get; } = Token(SyntaxKind.DoubleAsteriskToken, "**");
-        public static SyntaxToken Slash { get; } = Token(SyntaxKind.SlashToken, "/");
-        public static SyntaxToken Percent { get; } = Token(SyntaxKind.PercentToken, "%");
-        public static SyntaxToken DoublePercent { get; } = Token(SyntaxKind.DoublePercentToken, "%%");
-        public static new SyntaxToken Equals { get; } = Token(SyntaxKind.EqualsToken, "=");
-        public static SyntaxToken DoubleEquals { get; } = Token(SyntaxKind.DoubleEqualsToken, "==");
-        public static SyntaxToken ExclamationEquals { get; } = Token(SyntaxKind.ExclamationEqualsToken, "!=");
+        public static SyntaxToken Plus { get; } = Primitives.Token(SyntaxKind.PlusToken);
+        public static SyntaxToken Minus { get; } = Primitives.Token(SyntaxKind.MinusToken);
+        public static SyntaxToken Asterisk { get; } = Primitives.Token(SyntaxKind.AsteriskToken);
+        public static SyntaxToken DoubleAsterisk { get; } = Primitives.Token(SyntaxKind.DoubleAsteriskToken);
+        public static SyntaxToken Slash { get; } = Primitives.Token(SyntaxKind.SlashToken);
+        public static SyntaxToken Percent { get; } = Primitives.Token(SyntaxKind.PercentToken);
+        public static SyntaxToken DoublePercent { get; } = Primitives.Token(SyntaxKind.DoublePercentToken);
+        public static new SyntaxToken Equals { get; } = Primitives.Token(SyntaxKind.EqualsToken);
+        public static SyntaxToken DoubleEquals { get; } = Primitives.Token(SyntaxKind.DoubleEqualsToken);
+        public static SyntaxToken ExclamationEquals { get; } = Primitives.Token(SyntaxKind.ExclamationEqualsToken);
     }
 }

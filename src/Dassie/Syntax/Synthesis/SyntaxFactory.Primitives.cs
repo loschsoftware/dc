@@ -65,13 +65,33 @@ internal static partial class SyntaxFactory
             return token;
         }
 
-        public static NameSyntax Name(string identifier) => Name(Identifier(identifier));
+        public static IdentifierNameSyntax Name(string identifier) => Name(Identifier(identifier));
 
-        public static NameSyntax Name(SyntaxToken identifier) => new IdentifierNameSyntax()
+        public static IdentifierNameSyntax Name(SyntaxToken identifier) => new()
         {
             FirstToken = identifier,
             LastToken = identifier,
             Identifier = identifier
         };
+
+        public static QualifiedNameSyntax QualifiedName(NameSyntax left, SimpleNameSyntax right) => new()
+        {
+            FirstToken = left.FirstToken,
+            LastToken = right.LastToken,
+            Left = left,
+            DotToken = Token(SyntaxKind.DotToken),
+            Right = right
+        };
+
+        public static SyntaxToken Token(SyntaxKind kind)
+        {
+            string text = GetTokenText(kind);
+            return new()
+            {
+                TokenKind = kind,
+                Text = text,
+                Value = text
+            };
+        }
     }
 }

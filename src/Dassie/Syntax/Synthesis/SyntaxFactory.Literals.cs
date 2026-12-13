@@ -4,11 +4,15 @@ internal static partial class SyntaxFactory
 {
     public static class Literals
     {
-        public static SyntaxToken Boolean(bool value) => new()
+        public static SyntaxToken Boolean(bool value)
         {
-            TokenKind = value ? SyntaxKind.TrueKeyword : SyntaxKind.FalseKeyword,
-            Value = value,
-            Text = value ? "true" : "false"
-        };
+            SyntaxKind kind = value ? SyntaxKind.TrueKeyword : SyntaxKind.FalseKeyword;
+            return new()
+            {
+                TokenKind = kind,
+                Value = value,
+                Text = GetTokenText(kind)
+            };
+        }
     }
 }
