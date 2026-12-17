@@ -272,6 +272,9 @@ public class SyntaxTreeGeneratorTests
     [InlineData("val type Vector2 (X: float32, Y: float32)")]
     [InlineData("<StructLayout LayoutKind.Sequential>\r\nval type Point (var X: int, var Y: int)\r\n")]
     [InlineData("type Box[T] (Value: T)")]
+    [InlineData("type Box[ref +T: Base, -U]")]
+    [InlineData("type Buffer['N: int]")]
+    [InlineData("type Container = { global static = {} }")]
     [InlineData("type Derived : Base, Other")]
     [InlineData("type Alias = int")]
     [InlineData("type Empty = {}")]
@@ -285,6 +288,28 @@ public class SyntaxTreeGeneratorTests
     [InlineData("extern \"test\" as T = {\r\n\tE(x: int)\r\n\tF(x: int): int\r\n}")]
     public static void GetFullText_PreservesDirectivesDeclarationsAndSignatures(string source)
         => Assert.Equal(source, Generate(source).GetFullText());
+
+    [Fact]
+    public static void ValueGenericParameter_BothQuotesPrecedeIdentifier()
+    {
+        var type = GenerateSingle<TypeDeclarationSyntax>("type Buffer['N: int]");
+        var parameter = Assert.IsType<ValueGenericParameterSyntax>(Assert.Single(type.TypeParameters.Parameters.Nodes));
+        var quoted = parameter with { SecondQuoteToken = new() { Text = "'", TokenKind = SyntaxKind.SingleQuoteToken } };
+
+        Assert.Equal("''N: int", quoted.GetFullText());
+    }
+
+    [Fact]
+    public static void AccessModifierGroup_EnumeratesInheritedAttributesBeforeModifiers()
+    {
+        var type = GenerateSingle<TypeDeclarationSyntax>("type Container = { global static = {} }");
+        var block = Assert.IsType<BlockTypeBodySyntax>(type.Body);
+        var group = Assert.IsType<AccessModifierMemberGroupSyntax>(Assert.Single(block.Members));
+        var attributed = group with { Attributes = GenerateSingle<TypeDeclarationSyntax>("<Example> type T").Attributes };
+
+        Assert.Equal(" global static", group.Modifiers.GetFullText());
+        Assert.Equal("<Example> global static = {}", attributed.GetFullText());
+    }
 
     [Fact]
     public static void GetFullText_SubtreesIncludeLeadingTriviaExactlyOnce()

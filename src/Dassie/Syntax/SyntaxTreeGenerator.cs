@@ -1086,8 +1086,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             constraints = new()
             {
-                Nodes = [typeSyntax],
-                Separators = null
+                Nodes = [typeSyntax]
             };
         }
 
