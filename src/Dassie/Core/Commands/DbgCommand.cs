@@ -17,6 +17,8 @@ using System.Reflection;
 using System.Text;
 using static Dassie.Helpers.TreeExportHelper;
 using NewParser = Dassie.Parser.New;
+using AntlrParser = Antlr4.Runtime.Parser;
+using Lexer = Antlr4.Runtime.Lexer;
 
 namespace Dassie.Core.Commands;
 
@@ -34,7 +36,7 @@ internal class DbgCommand : CompilerCommand
 
     internal class TreePrinter
     {
-        public static string PrintMermaid(IParseTree tree, DassieLexer lexer, DassieParser parser)
+        public static string PrintMermaid(IParseTree tree, Lexer lexer, DassieParser parser)
         {
             Node GetNode(IParseTree tree)
             {
@@ -125,14 +127,14 @@ internal class DbgCommand : CompilerCommand
             return ExportMermaid(GetNode(node));
         }
 
-        public static string PrintParseTree(IParseTree tree, DassieParser parser, int indentLevel = 0)
+        public static string PrintParseTree(IParseTree tree, AntlrParser parser, int indentLevel = 0)
         {
             StringBuilder sb = new();
             PrintNode(tree, parser, indentLevel, sb);
             return sb.ToString();
         }
 
-        private static void PrintNode(IParseTree node, DassieParser parser, int indentLevel, StringBuilder sb)
+        private static void PrintNode(IParseTree node, AntlrParser parser, int indentLevel, StringBuilder sb)
         {
             string indent = new(' ', indentLevel * 2);
 
@@ -250,6 +252,24 @@ internal class DbgCommand : CompilerCommand
         throw new DebugException("Exception thrown due to call of 'dbg fail'");
     }
 
+    private static (CommonTokenStream, Lexer, dynamic) GetParser(string source, bool useOldParser)
+    {
+        ICharStream charStream = CharStreams.fromString(source);
+
+        if (useOldParser)
+        {
+            DassieLexer lexer = new(charStream);
+            CommonTokenStream tokens = new(lexer);
+            DassieParser parser = new(tokens);
+            return (tokens, lexer, parser);
+        }
+
+        NewParser.DassieLexer newLexer = new(charStream);
+        CommonTokenStream tokenStream = new(newLexer);
+        NewParser.DassieParser newParser = new(tokenStream);
+        return (tokenStream, newLexer, newParser);
+    }
+
     private static int Print(TreeKind kind, string[] args)
     {
         if (args == null || args.Length == 0)
@@ -268,10 +288,7 @@ internal class DbgCommand : CompilerCommand
         bool useOldParser = hasParserArg && ((string[])["old", "legacy", "v2"]).Contains(args.First(a => a.StartsWith("--parser:")).Split(':')[1]);
 
         string text = File.ReadAllText(args[0]);
-        ICharStream charStream = CharStreams.fromString(text);
-        DassieLexer lexer = new(charStream);
-        CommonTokenStream tokens = new(lexer);
-        DassieParser parser = new(tokens);
+        (CommonTokenStream stream, Lexer lexer, dynamic parser) = GetParser(text, useOldParser);
 
         if (kind == TreeKind.ParseTree)
         {
@@ -287,12 +304,8 @@ internal class DbgCommand : CompilerCommand
 
         if (kind == TreeKind.SyntaxTree)
         {
-            NewParser.DassieLexer newLexer = new(CharStreams.fromString(text));
-            CommonTokenStream stream = new(newLexer);
-            NewParser.DassieParser newParser = new(stream);
-
             SyntaxTreeGenerator generator = new(stream);
-            SyntaxNode node = generator.Visit(newParser.ParseCompilationUnit());
+            SyntaxNode node = generator.Visit(parser.ParseCompilationUnit());
 
             if (args.Contains("-m") || args.Contains("--mermaid"))
                 LogOut.WriteLine(TreePrinter.PrintMermaid(node));
@@ -319,7 +332,7 @@ internal class DbgCommand : CompilerCommand
 
         // Print tokens
         foreach ((int i, IToken token) in lexer.GetAllTokens().Index())
-            LogOut.WriteLine($"#{i + 1} [{token.StartIndex}-{token.StopIndex}] {DassieLexer.DefaultVocabulary.GetSymbolicName(token.Type)}: \"{token.Text}\"");
+            LogOut.WriteLine($"#{i + 1} [{token.StartIndex}-{token.StopIndex}] {lexer.Vocabulary.GetSymbolicName(token.Type)}: \"{token.Text}\"");
 
         return 0;
     }
