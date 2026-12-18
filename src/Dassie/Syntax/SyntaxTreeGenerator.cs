@@ -20,33 +20,8 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         return TextSpan.FromBounds(token.StartIndex, token.StopIndex + 1);
     }
 
-    private static TextSpan GetSpan(IToken start, IToken end)
-    {
-        if (start == null || end == null || start.StartIndex < 0 || end.StartIndex < 0)
-            return TextSpan.None;
-
-        return TextSpan.FromBounds(start.StartIndex, end.StopIndex + 1);
-    }
-
-    private static TextSpan GetSpan(ITerminalNode node) => GetSpan(node?.Symbol);
-
-    private static TextSpan GetSpan(ParserRuleContext rule)
-    {
-        if (IsEmpty(rule))
-            return TextSpan.FromBounds(rule.Start.StartIndex, rule.Start.StartIndex);
-
-        return GetSpan(rule.Start, rule.Stop);
-    }
-
-    private static TextSpan GetSpan(SyntaxToken start, SyntaxToken end)
-    {
-        int startIndex = start?.Span.Start ?? end?.Span.Start ?? -1;
-        int endIndex = end?.Span.End ?? start?.Span.End ?? -1;
-
-        return TextSpan.FromBounds(startIndex, endIndex);
-    }
-
-    private static bool IsEmpty(ParserRuleContext rule) => rule.Stop == null || rule.Stop.TokenIndex < rule.Start.TokenIndex;
+    private static int GetInsertionPosition(ParserRuleContext rule) =>
+        rule.Stop == null || rule.Stop.TokenIndex < rule.Start.TokenIndex ? rule.Start.StartIndex : -1;
 
     private List<IToken> GetLeadingTrivia(IToken token)
     {
@@ -95,19 +70,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         };
     }
 
-    private SyntaxToken ToSyntaxToken(IToken token)
-    {
-        if (token == null)
-            return SyntaxToken.None;
-
-        return WithTrivia(new()
-        {
-            Text = token.Text,
-            Value = token.Text,
-            Span = GetSpan(token)
-        }, token);
-    }
-
     private SyntaxToken Token(SyntaxKind kind, ITerminalNode terminal) => Token(kind, terminal?.Symbol);
 
     private SyntaxToken Token(SyntaxKind kind, IToken token)
@@ -120,7 +82,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             TokenKind = kind,
             Text = token.Text,
             Value = token.Text,
-            Span = GetSpan(token)
+            TokenSpan = GetSpan(token)
         }, token);
     }
 
@@ -132,7 +94,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             TokenKind = kind,
             Text = token.Text,
-            Span = GetSpan(token),
+            TokenSpan = GetSpan(token),
             Value = value
         }, token);
     }
@@ -162,7 +124,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             TokenKind = SyntaxKind.IdentifierToken,
             Text = node.GetText(),
             Value = GetIdentifier(node),
-            Span = GetSpan(node)
+            TokenSpan = GetSpan(node.Symbol)
         }, node.Symbol);
     }
 
@@ -172,9 +134,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new()
         {
-            FirstToken = identifier,
-            LastToken = identifier,
-            Span = identifier.Span,
             Identifier = identifier
         };
     }
@@ -237,9 +196,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new()
         {
-            FirstToken = tokens[0],
-            LastToken = tokens[^1],
-            Span = TextSpan.FromBounds(tokens[0].Span.Start, tokens[^1].Span.End),
             Modifiers = tokens
         };
     }
@@ -255,9 +211,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new()
         {
-            FirstToken = ToSyntaxToken(attributes[0].Start),
-            LastToken = ToSyntaxToken(attributes[^1].Stop),
-            Span = GetSpan(attributes[0].Start, attributes[^1].Stop),
             Attributes = attributes.Select(Visit).Cast<AttributeSyntax>().ToList()
         };
     }
@@ -271,9 +224,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new AccessModifierMemberGroupSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenBraceToken = Token(SyntaxKind.OpenBraceToken, context.Open_Brace()),
             CloseBraceToken = Token(SyntaxKind.CloseBraceToken, context.Close_Brace()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -290,9 +240,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(tokenKind, context.op),
             Left = (ExpressionSyntax)Visit(context.arithmetic_expression(0)),
             Right = (ExpressionSyntax)Visit(context.arithmetic_expression(1))
@@ -303,9 +250,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new AccessorDeclarationSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Keyword = Token(SyntaxKind.AddHandlerKeyword, context.Add_Handler()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.expression())
@@ -316,9 +260,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.AmpersandToken, context.Ampersand()),
             Left = (ExpressionSyntax)Visit(context.operator_expression(0)),
             Right = (ExpressionSyntax)Visit(context.operator_expression(1))
@@ -335,9 +276,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             paramList = new()
             {
-                FirstToken = ToSyntaxToken(param.Start),
-                LastToken = ToSyntaxToken(param.Stop),
-                Span = GetSpan(param.Start, param.Stop),
                 Parameters = new()
                 {
                     Nodes = [(ParameterSyntax)Visit(param)]
@@ -347,9 +285,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new LambdaExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ArrowToken = Token(SyntaxKind.EqualsGreaterToken, context.Equals_Greater()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             ReturnType = (TypeSyntax)VisitOrNull(context.type_name()),
@@ -362,9 +297,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ArgumentListSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Arguments = new()
             {
                 Separators = context.Comma().Select(c => Token(SyntaxKind.CommaToken, c)).ToList(),
@@ -378,9 +310,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ArgumentSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Name = Identifier(context.Identifier()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             Expression = (ExpressionSyntax)Visit(context.argument_expression())
@@ -391,9 +320,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ArrayExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             AtOpenBracketToken = Token(SyntaxKind.AtOpenBracketToken, context.At_Open_Bracket()),
             CloseBracketToken = Token(SyntaxKind.CloseBracketToken, context.Close_Bracket()),
             Elements = new()
@@ -410,9 +336,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new AssignmentExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Left = (ExpressionSyntax)Visit(context.assignment_target()),
             OperatorToken = Token(GetAssignmentOperatorKind(operatorToken), operatorToken),
             Right = (ExpressionSyntax)Visit(context.assignment_expression())
@@ -434,9 +357,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             argList = (ArgumentListSyntax)Visit(callArguments);
         else if (context.attribute_argument() is DassieParser.Attribute_argumentContext[] args && args.Length > 0)
         {
-            SyntaxToken start = ToSyntaxToken(args.First().Start);
-            SyntaxToken end = ToSyntaxToken(args.Last().Stop);
-
             SeparatedSyntaxList<ArgumentSyntax> argSyntax = new()
             {
                 Nodes = args.Select(Visit).Cast<ArgumentSyntax>().ToList(),
@@ -445,9 +365,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
             argList = new()
             {
-                FirstToken = start,
-                LastToken = end,
-                Span = GetSpan(start, end),
                 Arguments = argSyntax,
                 DoubleCommaToken = null
             };
@@ -455,9 +372,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new AttributeSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             LessThanToken = Token(SyntaxKind.LessThanToken, context.Less_Than()),
             GreaterThanToken = Token(SyntaxKind.GreaterThanToken, context.Greater_Than()),
             TargetColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
@@ -471,9 +385,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ImportDirectiveSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             BangToken = Token(SyntaxKind.ExclamationMarkToken, context.Exclamation_Mark()),
             ImportKeyword = Token(SyntaxKind.ImportKeyword, context.Import()),
             Names = new()
@@ -488,9 +399,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new UnaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.TildeToken, context.Tilde()),
             Operand = (ExpressionSyntax)Visit(context.arithmetic_expression())
         };
@@ -504,9 +412,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new LiteralExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             LiteralToken = Literal(kind, node, value),
             Value = value
         };
@@ -516,9 +421,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new UnaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.AmpersandToken, context.Ampersand()),
             Operand = (ExpressionSyntax)Visit(context.arithmetic_expression())
         };
@@ -528,9 +430,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new CatchClauseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             CatchKeyword = Token(SyntaxKind.CatchKeyword, context.Catch()),
             Identifier = Identifier(context.Identifier()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
@@ -546,9 +445,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new LiteralExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             LiteralToken = Literal(SyntaxKind.CharacterLiteralToken, context.Character_Literal(), value),
             Value = value
         };
@@ -558,9 +454,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new RangeExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             DoubleDotToken = Token(SyntaxKind.DoubleDotToken, context.Double_Dot()),
             Start = null,
             End = (ExpressionSyntax)Visit(context.arithmetic_expression())
@@ -571,9 +464,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BlockExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenBraceToken = Token(SyntaxKind.OpenBraceToken, context.Open_Brace()),
             CloseBraceToken = Token(SyntaxKind.CloseBraceToken, context.Close_Brace()),
             Placeholder = (PlaceholderExpressionSyntax)VisitOrNull(context.placeholder()),
@@ -594,9 +484,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Left = (ExpressionSyntax)Visit(context.operator_expression(0)),
             Right = (ExpressionSyntax)Visit(context.operator_expression(1)),
             OperatorToken = Token(tokenKind, context.op)
@@ -607,9 +494,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new CompilationUnitSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             // TODO: Compiler directives (context.special_symbol()) preceding imports are not represented
             Directives = context.children
                 .Where(c => c is DassieParser.Import_directiveContext or DassieParser.Export_directiveContext)
@@ -625,9 +509,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ConversionExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Expression = (ExpressionSyntax)Visit(context.operator_expression()),
             OperatorToken = Token(SyntaxKind.LessThanColonToken, context.Less_Than_Colon()),
             Type = (TypeSyntax)Visit(context.type_name())
@@ -638,9 +519,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.CustomOperatorToken, context.Custom_Operator()),
             Left = (ExpressionSyntax)Visit(context.arithmetic_expression(0)),
             Right = (ExpressionSyntax)Visit(context.arithmetic_expression(1))
@@ -651,9 +529,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new RangeExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             DoubleDotToken = Token(SyntaxKind.DoubleDotToken, context.Double_Dot()),
             Start = (ExpressionSyntax)Visit(context.range_level()),
             End = (ExpressionSyntax)Visit(context.arithmetic_expression())
@@ -664,9 +539,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new UnaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.AsteriskToken, context.Asterisk()),
             Operand = (ExpressionSyntax)Visit(context.arithmetic_expression())
         };
@@ -676,9 +548,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new DictionaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenBracketToken = Token(SyntaxKind.OpenBracketToken, context.Open_Bracket()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             CloseBracketToken = Token(SyntaxKind.CloseBracketToken, context.Close_Bracket()),
@@ -694,9 +563,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ElseIfClauseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             Condition = (ExpressionSyntax)Visit(context.operator_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -708,9 +574,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ElseClauseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.assignment_expression())
@@ -721,9 +584,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ElseUnlessClauseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ElseUnlessToken = Token(SyntaxKind.ExclamationColonToken, context.Exclamation_Colon()),
             Condition = (ExpressionSyntax)Visit(context.operator_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -735,9 +595,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new EmptyExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren()),
             CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren())
         };
@@ -751,9 +608,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Left = (ExpressionSyntax)Visit(context.operator_expression(0)),
             Right = (ExpressionSyntax)Visit(context.operator_expression(1)),
             OperatorToken = Token(tokenKind, context.op)
@@ -764,9 +618,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ExportDirectiveSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ExportKeyword = Token(SyntaxKind.ExportKeyword, context.Export()),
             Name = (NameSyntax)Visit(context.full_identifier())
         };
@@ -776,9 +627,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ParenthesizedExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren()),
             Expression = (ExpressionSyntax)Visit(context.expression()),
             CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren())
@@ -791,9 +639,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new ExternalBlockSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ExternKeyword = Token(SyntaxKind.ExternKeyword, context.Extern()),
             StringLiteral = Literal(SyntaxKind.StringLiteralToken, context.String_Literal(), stringValue),
             AsToken = Identifier(context.Identifier()?[0]),
@@ -809,9 +654,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new FaultClauseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             FaultKeyword = Token(SyntaxKind.FaultKeyword, context.Fault()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.assignment_expression())
@@ -829,9 +671,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new FieldDeclarationSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Modifiers = GetModifierList([context.field_access_modifier()]),
             VarOrValKeyword = keywordToken,
             Identifier = Identifier(context.Identifier()),
@@ -844,13 +683,9 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
     public override SyntaxNode VisitFile_body([NotNull] DassieParser.File_bodyContext context)
     {
-        bool isEmpty = IsEmpty(context);
-
         return new FileBodySyntax()
         {
-            FirstToken = isEmpty ? SyntaxToken.None : ToSyntaxToken(context.Start),
-            LastToken = isEmpty ? SyntaxToken.None : ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
+            InsertionPosition = GetInsertionPosition(context),
             Items = context.children?.OfType<ParserRuleContext>().Select(Visit).ToList() ?? []
         };
     }
@@ -859,9 +694,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new FinallyClauseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             FinallyKeyword = Token(SyntaxKind.FinallyKeyword, context.Finally()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.assignment_expression())
@@ -905,9 +737,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
             variables.Add(new()
             {
-                FirstToken = valOrVarKeywordToken,
-                LastToken = identifier,
-                Span = GetSpan(valOrVarKeywordToken, identifier),
                 VarOrValKeyword = valOrVarKeywordToken,
                 Identifier = identifier
             });
@@ -917,9 +746,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new ForEachExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             AtToken = Token(SyntaxKind.AtSignToken, context.At_Sign()),
             SourceSeparatorToken = Token(SyntaxKind.ColonGreaterThanToken, context.Colon_Greater_Than()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -942,9 +768,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
             name = new QualifiedNameSyntax()
             {
-                FirstToken = name.FirstToken,
-                LastToken = right.LastToken,
-                Span = GetSpan(identifiers[0].Symbol, identifiers[i].Symbol),
                 Left = name,
                 DotToken = Token(SyntaxKind.DotToken, i - 1 < dots.Length ? dots[i - 1] : null),
                 Right = right
@@ -958,9 +781,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new RangeExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             DoubleDotToken = Token(SyntaxKind.DoubleDotToken, context.Double_Dot()),
             Start = null,
             End = null
@@ -976,9 +796,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new FunctionPointerExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             FuncKeyword = Token(funcKeywordKind, context.op),
             Target = (ExpressionSyntax)Visit(context.postfix_level()),
             Parameters = (FunctionPointerParameterListSyntax)Visit(context.function_pointer_parameter_list())
@@ -987,19 +804,20 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
     public override SyntaxNode VisitFunction_pointer_parameter_list([NotNull] DassieParser.Function_pointer_parameter_listContext context)
     {
+        var types = context.type_name();
+        bool hasReturnType = context.Colon() != null;
         return new FunctionPointerParameterListSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
+            InsertionPosition = GetInsertionPosition(context),
             OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren()),
             CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             ParameterTypes = new()
             {
-                Nodes = context.type_name()?[..^1].Select(Visit).Cast<TypeSyntax>().ToList(),
+                Nodes = types.Take(types.Length - (hasReturnType ? 1 : 0)).Select(Visit).Cast<TypeSyntax>().ToList(),
                 Separators = context.Comma().Select(c => Token(SyntaxKind.CommaToken, c)).ToList()
-            }
+            },
+            ReturnType = hasReturnType ? (TypeSyntax)Visit(types[^1]) : null
         };
     }
 
@@ -1009,9 +827,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new TypeGenericArgumentSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 Type = (TypeSyntax)Visit(typeName)
             };
         }
@@ -1020,18 +835,12 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new ExpressionGenericArgumentSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 Expression = (ExpressionSyntax)Visit(context.operator_expression())
             };
         }
 
         return new PredicateGenericArgumentSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Predicate = (PredicateSyntax)Visit(context.predicate())
         };
     }
@@ -1040,9 +849,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new GenericArgumentListSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenBracketToken = Token(SyntaxKind.OpenBracketToken, context.Open_Bracket()),
             CloseBracketToken = Token(SyntaxKind.CloseBracketToken, context.Close_Bracket()),
             Arguments = new()
@@ -1061,9 +867,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new ValueGenericParameterSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 Identifier = Identifier(context.Identifier()),
                 ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
                 Type = typeSyntax,
@@ -1092,9 +895,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new TypeGenericParameterSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Attributes = context.generic_parameter_attribute()?.Select(Visit).Cast<GenericParameterAttributeSyntax>().ToList(),
             Variance = (GenericParameterVarianceSyntax)VisitOrNull(context.generic_parameter_variance()),
             Identifier = Identifier(context.Identifier()),
@@ -1115,9 +915,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new GenericParameterAttributeSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             AttributeToken = attribute
         };
     }
@@ -1126,9 +923,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new GenericParameterListSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenBracketToken = Token(SyntaxKind.OpenBracketToken, context.Open_Bracket()),
             CloseBracketToken = Token(SyntaxKind.CloseBracketToken, context.Close_Bracket()),
             Parameters = new()
@@ -1151,9 +945,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new GenericParameterVarianceSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             VarianceToken = variance
         };
     }
@@ -1162,9 +953,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new IfClauseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             QuestionToken = Token(SyntaxKind.QuestionMarkToken, context.Question_Mark()),
             Condition = (ExpressionSyntax)Visit(context.operator_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -1176,9 +964,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Left = (ExpressionSyntax)Visit(context.operator_expression()[0]),
             OperatorToken = Token(SyntaxKind.DoubleDotQuestionMarkToken, context.Double_Dot_Question_Mark()),
             Right = (ExpressionSyntax)Visit(context.operator_expression()[1])
@@ -1189,16 +974,13 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new IndexExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Receiver = (ExpressionSyntax)Visit(context.postfix_level()),
             DoubleColonToken = Token(SyntaxKind.DoubleColonToken, context.Double_Colon()),
             Index = (ExpressionSyntax)Visit(context.index_operand())
         };
     }
 
-    private ExpressionSyntax NestedUnaryOperation(IParseTree context, IParseTree operand)
+    private ExpressionSyntax NestedUnaryOperation(ParserRuleContext context, IParseTree operand)
     {
         ExpressionSyntax result = (ExpressionSyntax)Visit(operand);
 
@@ -1216,9 +998,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
             result = new UnaryExpressionSyntax()
             {
-                FirstToken = token,
-                LastToken = result.LastToken,
-                Span = GetSpan(token, result.LastToken),
                 OperatorToken = token,
                 Operand = result
             };
@@ -1236,9 +1015,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BaseListSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             Types = new()
             {
@@ -1261,9 +1037,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new BinaryPredicateSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 OperatorToken = binaryOpToken,
                 Left = (PredicateSyntax)Visit(context.inline_predicate()[0]),
                 Right = (PredicateSyntax)Visit(context.inline_predicate()[1])
@@ -1291,9 +1064,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new RelationalPredicateSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = operatorToken,
             Expression = (ExpressionSyntax)Visit(context.range_level())
         };
@@ -1313,9 +1083,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new LiteralExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             LiteralToken = Literal(kind, token, value),
             Value = value
         };
@@ -1325,9 +1092,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new TypeTestExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.ColonQuestionMarkToken, context.Colon_Question_Mark()),
             Expression = (ExpressionSyntax)Visit(context.operator_expression()),
             Type = (TypeSyntax)Visit(context.type_name())
@@ -1338,9 +1102,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.ArrowLeftToken, context.Arrow_Left()),
             Left = (ExpressionSyntax)Visit(context.operator_expression(0)),
             Right = (ExpressionSyntax)Visit(context.operator_expression(1))
@@ -1355,9 +1116,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(tokenKind, context.op),
             Left = (ExpressionSyntax)Visit(context.arithmetic_expression(0)),
             Right = (ExpressionSyntax)Visit(context.arithmetic_expression(1))
@@ -1368,9 +1126,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ListExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenBracketToken = Token(SyntaxKind.OpenBracketToken, context.Open_Bracket()),
             CloseBracketToken = Token(SyntaxKind.CloseBracketToken, context.Close_Bracket()),
             Elements = new()
@@ -1394,9 +1149,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new LocalDeclarationOrAssignmentExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             VarOrValKeyword = keywordToken,
             Identifier = Identifier(context.Identifier()),
             ColonToken = null,
@@ -1419,9 +1171,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new LocalFunctionDeclarationSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             VarOrValKeyword = keywordToken,
             Identifier = Identifier(context.Identifier()),
             TypeParameters = (GenericParameterListSyntax)VisitOrNull(context.generic_parameter_list()),
@@ -1437,9 +1186,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new LockExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             LockKeyword = Token(SyntaxKind.LockKeyword, context.Lock()),
             Target = (ExpressionSyntax)Visit(context.operator_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -1451,9 +1197,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.DoubleAmpersandToken, context.Double_Ampersand()),
             Left = (ExpressionSyntax)Visit(context.operator_expression(0)),
             Right = (ExpressionSyntax)Visit(context.operator_expression(1))
@@ -1464,9 +1207,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new UnaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.ExclamationMarkToken, context.Exclamation_Mark()),
             Operand = (ExpressionSyntax)Visit(context.arithmetic_expression())
         };
@@ -1476,9 +1216,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.DoubleBarToken, context.Double_Bar()),
             Left = (ExpressionSyntax)Visit(context.operator_expression(0)),
             Right = (ExpressionSyntax)Visit(context.operator_expression(1))
@@ -1489,9 +1226,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new MatchCaseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             MarkerToken = Token(SyntaxKind.ColonToken, context.Colon()),
             Expression = (ExpressionSyntax)Visit(context.match_case_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -1503,9 +1237,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new MatchBlockSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenBraceToken = Token(SyntaxKind.OpenBraceToken, context.Open_Brace()),
             CloseBraceToken = Token(SyntaxKind.CloseBraceToken, context.Close_Brace()),
             Cases = ((IParseTree[])[context.match_first_case(), .. context.match_alternative_case(), context.match_default_case()])
@@ -1517,9 +1248,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new MatchCaseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             MarkerToken = Token(SyntaxKind.ColonToken, context.Colon()),
             Expression = null,
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -1531,9 +1259,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new MatchExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             DollarToken = Token(SyntaxKind.DollarSignToken, context.Dollar_Sign()),
             Expression = (ExpressionSyntax)Visit(context.operator_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -1545,9 +1270,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new MatchCaseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             MarkerToken = Token(SyntaxKind.QuestionMarkToken, context.Question_Mark()),
             Expression = (ExpressionSyntax)Visit(context.match_case_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -1558,22 +1280,12 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     public override SyntaxNode VisitMember_access_expression([NotNull] DassieParser.Member_access_expressionContext context)
     {
         ITerminalNode identifier = context.Identifier();
-        SyntaxToken first = ToSyntaxToken(identifier.Symbol);
 
         return new MemberAccessExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Receiver = (ExpressionSyntax)Visit(context.postfix_level()),
             DotToken = Token(SyntaxKind.DotToken, context.Dot()),
-            Name = new IdentifierNameSyntax()
-            {
-                FirstToken = first,
-                LastToken = first,
-                Span = GetSpan(first, first),
-                Identifier = Identifier(identifier)
-            }
+            Name = IdentifierName(identifier)
         };
     }
 
@@ -1605,9 +1317,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(tokenKind, context.op),
             Left = (ExpressionSyntax)Visit(context.arithmetic_expression(0)),
             Right = (ExpressionSyntax)Visit(context.arithmetic_expression(1))
@@ -1618,9 +1327,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new RangeExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             DoubleDotToken = Token(SyntaxKind.DoubleDotToken, context.Double_Dot()),
             Start = (ExpressionSyntax)Visit(context.range_level()),
             End = null
@@ -1631,9 +1337,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.BarToken, context.Bar()),
             Left = (ExpressionSyntax)Visit(context.operator_expression(0)),
             Right = (ExpressionSyntax)Visit(context.operator_expression(1))
@@ -1651,9 +1354,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new ParameterSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Attributes = GetAttributeList([context.attribute()]),
             ValOrVarKeyword = valOrVarKeywordToken,
             Modifier = (ParameterModifierSyntax)VisitOrNull(context.parameter_modifier()),
@@ -1677,9 +1377,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new ParameterModifierSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ModifierToken = modifierToken
         };
     }
@@ -1688,9 +1385,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new PlaceholderExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             DotToken = Token(SyntaxKind.DotToken, context.Dot())
         };
     }
@@ -1699,9 +1393,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new PostfixIfExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             QuestionToken = Token(SyntaxKind.QuestionMarkToken, context.postfix_if_branch().Question_Mark()),
             Expression = (ExpressionSyntax)Visit(context.expression()),
             Condition = (ExpressionSyntax)Visit(context.postfix_if_branch().operator_expression())
@@ -1712,9 +1403,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new PostfixUnlessExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             UnlessToken = Token(SyntaxKind.ExclamationQuestionToken, context.postfix_unless_branch().Exclamation_Question()),
             Expression = (ExpressionSyntax)Visit(context.expression()),
             Condition = (ExpressionSyntax)Visit(context.postfix_unless_branch().operator_expression())
@@ -1725,9 +1413,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.DoubleAsteriskToken, context.Double_Asterisk()),
             Left = (ExpressionSyntax)Visit(context.arithmetic_expression(0)),
             Right = (ExpressionSyntax)Visit(context.arithmetic_expression(1))
@@ -1740,9 +1425,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new NamePredicateSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 ExclamationToken = Token(SyntaxKind.ExclamationMarkToken, context.Exclamation_Mark()),
                 Name = (NameSyntax)Visit(identifier)
             };
@@ -1755,9 +1437,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new IfExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             IfClause = (IfClauseSyntax)Visit(context.if_branch()),
             ElseClause = (ElseClauseSyntax)VisitOrNull(context.else_branch()),
             ElseIfClauses = context.elif_branch().Select(Visit).Cast<ElseIfClauseSyntax>().ToList()
@@ -1768,9 +1447,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new UnlessExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             UnlessClause = (UnlessClauseSyntax)Visit(context.unless_branch()),
             ElseClause = (ElseClauseSyntax)VisitOrNull(context.else_branch()),
             ElseUnlessClauses = context.else_unless_branch().Select(Visit).Cast<ElseUnlessClauseSyntax>().ToList()
@@ -1781,9 +1457,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new AccessorDeclarationSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Keyword = Token(SyntaxKind.GetKeyword, context.Get()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.expression())
@@ -1794,9 +1467,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new AccessorBlockSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenBraceToken = Token(SyntaxKind.OpenBraceToken, context.Open_Brace()),
             CloseBraceToken = Token(SyntaxKind.CloseBraceToken, context.Close_Brace()),
             Accessors = ((IParseTree[])[.. context.add_handler(), .. context.remove_handler(), .. context.property_getter(), .. context.property_setter()])
@@ -1808,9 +1478,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new AccessorDeclarationSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Keyword = Token(SyntaxKind.SetKeyword, context.Set()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.expression())
@@ -1821,9 +1488,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new RaiseExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             RaiseKeyword = Token(SyntaxKind.RaiseKeyword, context.Raise()),
             Expression = (ExpressionSyntax)Visit(context.assignment_expression())
         };
@@ -1833,9 +1497,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new RangeIndexExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             CaretToken = Token(SyntaxKind.CaretToken, context.Caret()),
             Index = (ExpressionSyntax)Visit(context.integer_atom())
         };
@@ -1847,9 +1508,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new LiteralExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             LiteralToken = Literal(SyntaxKind.RealLiteralToken, context.Real_Literal(), value),
             Value = value
         };
@@ -1859,9 +1517,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new AccessorDeclarationSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Keyword = Token(SyntaxKind.RemoveHandlerKeyword, context.Remove_Handler()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.expression())
@@ -1872,9 +1527,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new RaiseExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             RaiseKeyword = Token(SyntaxKind.RaiseKeyword, context.Raise()),
             Expression = null
         };
@@ -1884,9 +1536,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.ArrowRightToken, context.Arrow_Right()),
             Left = (ExpressionSyntax)Visit(context.operator_expression(0)),
             Right = (ExpressionSyntax)Visit(context.operator_expression(1))
@@ -1897,9 +1546,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ConversionExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Expression = (ExpressionSyntax)Visit(context.operator_expression()),
             OperatorToken = Token(SyntaxKind.LessThanQuestionMarkColonToken, context.Less_Than_Question_Mark_Colon()),
             Type = (TypeSyntax)Visit(context.type_name())
@@ -1910,9 +1556,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new SpecialSymbolSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             StartToken = Token(SyntaxKind.SpecialSymbolStartToken, context.Special_Symbol_Start()),
             Name = Identifier(context.Identifier() ?? context.Import()),
             Arguments = context.simple_expression()?.Select(Visit).Cast<ExpressionSyntax>().ToList(),
@@ -1924,9 +1567,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new SpecialSymbolExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             SpecialSymbol = (SpecialSymbolSyntax)Visit(context.special_symbol())
         };
     }
@@ -1943,9 +1583,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         LiteralExpressionSyntax literal = new()
         {
-            FirstToken = ToSyntaxToken(literalToken),
-            LastToken = ToSyntaxToken(literalToken),
-            Span = GetSpan(literalToken, literalToken),
             LiteralToken = Literal(literalKind, literalNode, value),
             Value = value
         };
@@ -1955,9 +1592,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new ProcessedStringExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ColonToken = Token(SyntaxKind.ColonToken, context.String_Processor_Colon()),
             Type = (TypeSyntax)Visit(typeName),
             Expression = literal
@@ -1968,9 +1602,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ThisExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ThisKeyword = Token(SyntaxKind.ThisKeyword, context.This())
         };
     }
@@ -1979,9 +1610,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new TryClauseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             TryKeyword = Token(SyntaxKind.TryKeyword, context.Try()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.assignment_expression())
@@ -1992,9 +1620,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new TryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             TryClause = (TryClauseSyntax)Visit(context.try_branch()),
             Catches = context.catch_branch()?.Select(Visit).Cast<CatchClauseSyntax>().ToList(),
             Fault = (FaultClauseSyntax)VisitOrNull(context.fault_branch()),
@@ -2012,9 +1637,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new TupleExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren()),
             CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren()),
             Elements = items
@@ -2026,14 +1648,8 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         ParameterListSyntax primaryParamList = (ParameterListSyntax)VisitOrNull(context.parenthesized_parameter_list());
         if (context.bare_parameter()?.Length > 0)
         {
-            IToken first = context.bare_parameter(0).Start;
-            IToken last = context.bare_parameter()[^1].Stop;
-
             primaryParamList = new()
             {
-                FirstToken = ToSyntaxToken(first),
-                LastToken = ToSyntaxToken(last),
-                Span = GetSpan(first, last),
                 OpenParenToken = null,
                 CloseParenToken = null,
                 Parameters = new()
@@ -2046,9 +1662,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new TypeDeclarationSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Attributes = GetAttributeList(context.attribute()),
             Modifiers = GetModifierList([context.type_access_modifier(), context.type_special_modifier()]),
             TypeKind = (TypeKindSyntax)Visit(context.type_kind()),
@@ -2067,9 +1680,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new AliasTypeBodySyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 Type = (TypeSyntax)Visit(typeName)
             };
         }
@@ -2085,9 +1695,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new BlockTypeBodySyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenBraceToken = Token(SyntaxKind.OpenBraceToken, context.Open_Brace()),
             CloseBraceToken = Token(SyntaxKind.CloseBraceToken, context.Close_Brace()),
             Members = members
@@ -2098,9 +1705,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         TypeKindSyntax syntax = new()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
         };
 
         if (context.Ref() is ITerminalNode refNode)
@@ -2170,19 +1774,10 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         AttributeListSyntax attribs = GetAttributeList(context.attribute());
         ModifierListSyntax modifiers = GetModifierList([context.member_access_modifier(), context.member_oop_modifier(), .. context.member_special_modifier()]);
 
-        MemberDeclarationSyntax syntax = ((MemberDeclarationSyntax)Visit(context.member_declaration())) with
+        return ((MemberDeclarationSyntax)Visit(context.member_declaration())) with
         {
             Attributes = attribs,
             Modifiers = modifiers
-        };
-
-        if ((attribs ?? (SyntaxNode)modifiers)?.FirstToken is not { } first)
-            return syntax;
-
-        return syntax with
-        {
-            FirstToken = first,
-            Span = GetSpan(first, syntax.LastToken)
         };
     }
 
@@ -2192,9 +1787,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new NameTypeSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 Name = (NameSyntax)Visit(context.identifier_atom())
             };
         }
@@ -2208,9 +1800,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new UnionTypeSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren()),
                 CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren()),
                 Members = typeMemberList with
@@ -2224,9 +1813,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new TupleTypeSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren()),
                 CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren()),
                 Members = typeMemberList with
@@ -2238,9 +1824,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new GenericTypeSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Type = (TypeSyntax)Visit(context.type_name()),
             Arguments = (GenericArgumentListSyntax)Visit(context.generic_arg_list())
         };
@@ -2250,9 +1833,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new NamedTypeMemberSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Name = Identifier(context.Identifier()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             Type = (TypeSyntax)Visit(context.type_name())
@@ -2263,9 +1843,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new UnlessClauseSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             UnlessToken = Token(SyntaxKind.ExclamationQuestionToken, context.Exclamation_Question()),
             Condition = (ExpressionSyntax)Visit(context.operator_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -2277,9 +1854,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new UntilExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             UntilToken = Token(SyntaxKind.ExclamationAtToken, context.Exclamation_At()),
             Condition = (ExpressionSyntax)Visit(context.operator_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -2291,9 +1865,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new WhileExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             AtToken = Token(SyntaxKind.AtSignToken, context.At_Sign()),
             Condition = (ExpressionSyntax)Visit(context.operator_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
@@ -2305,9 +1876,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new WildcardExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             UnderscoreToken = Token(SyntaxKind.UnderscoreToken, context.Underscore())
         };
     }
@@ -2316,9 +1884,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new BinaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.CaretToken, context.Caret()),
             Left = (ExpressionSyntax)Visit(context.operator_expression(0)),
             Right = (ExpressionSyntax)Visit(context.operator_expression(1))
@@ -2338,9 +1903,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new LocalDeclarationOrAssignmentExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             VarOrValKeyword = keywordToken,
             Identifier = Identifier(context.Identifier()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
@@ -2361,9 +1923,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new LocalDeclarationOrAssignmentExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             VarOrValKeyword = keywordToken,
             Identifier = Identifier(context.Identifier()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
@@ -2376,20 +1935,11 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         if (context.attribute()?.Length == 0)
             return Visit(context.assignment_operand());
 
-        IToken first = context.attribute(0).Start;
-        IToken last = context.attribute().Last().Stop;
-
         return new AttributedExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Expression = (ExpressionSyntax)Visit(context.assignment_operand()),
             Attributes = new()
             {
-                FirstToken = ToSyntaxToken(first),
-                LastToken = ToSyntaxToken(last),
-                Span = GetSpan(first, last),
                 Attributes = context.attribute().Select(Visit).Cast<AttributeSyntax>().ToList()
             }
         };
@@ -2400,16 +1950,12 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         if (context.Asterisk() is { Length: > 0 } stars)
         {
             ExpressionSyntax operand = (ExpressionSyntax)Visit(context.postfix_level());
-            SyntaxToken last = ToSyntaxToken(context.Stop);
 
             for (int i = stars.Length - 1; i >= 0; i--)
             {
                 SyntaxToken op = Token(SyntaxKind.AsteriskToken, stars[i]);
                 operand = new UnaryExpressionSyntax()
                 {
-                    FirstToken = op,
-                    LastToken = last,
-                    Span = GetSpan(op, last),
                     OperatorToken = op,
                     Operand = operand
                 };
@@ -2422,9 +1968,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new TupleExpressionSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren()),
                 Elements = new()
                 {
@@ -2446,8 +1989,8 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             {
                 ITerminalNode id when id.Symbol.Type == DassieParser.Identifier => NameExpression(id),
                 DassieParser.This_atomContext or DassieParser.Expression_atomContext => (ExpressionSyntax)Visit(child),
-                DassieParser.Call_argumentsContext args => MakeInvocation(result, args, context.Start),
-                DassieParser.Target_suffixContext suffix => ApplyTargetSuffix(result, suffix, context.Start),
+                DassieParser.Call_argumentsContext args => MakeInvocation(result, args),
+                DassieParser.Target_suffixContext suffix => ApplyTargetSuffix(result, suffix),
                 _ => throw new UnreachableException($"Unexpected child '{child.GetText()}' in assignment target.")
             };
         }
@@ -2469,9 +2012,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new DeclarationExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             VarOrValKeyword = keywordToken,
             Identifier = Identifier(context.Identifier())
         };
@@ -2483,38 +2023,25 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new NameExpressionSyntax()
         {
-            FirstToken = name.FirstToken,
-            LastToken = name.LastToken,
-            Span = name.Span,
             Name = name
         };
     }
 
-    private InvocationExpressionSyntax MakeInvocation(ExpressionSyntax callee, DassieParser.Call_argumentsContext arguments, IToken start)
+    private InvocationExpressionSyntax MakeInvocation(ExpressionSyntax callee, DassieParser.Call_argumentsContext arguments)
     {
         return new InvocationExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(start),
-            LastToken = ToSyntaxToken(arguments.Stop),
-            Span = GetSpan(start, arguments.Stop),
             Callee = callee,
             Arguments = (ArgumentListSyntax)Visit(arguments)
         };
     }
 
-    private ExpressionSyntax ApplyTargetSuffix(ExpressionSyntax receiver, DassieParser.Target_suffixContext suffix, IToken start)
+    private ExpressionSyntax ApplyTargetSuffix(ExpressionSyntax receiver, DassieParser.Target_suffixContext suffix)
     {
-        SyntaxToken first = ToSyntaxToken(start);
-        SyntaxToken last = ToSyntaxToken(suffix.Stop);
-        TextSpan span = GetSpan(start, suffix.Stop);
-
         if (suffix.Dot() is ITerminalNode dot)
         {
             return new MemberAccessExpressionSyntax()
             {
-                FirstToken = first,
-                LastToken = last,
-                Span = span,
                 Receiver = receiver,
                 DotToken = Token(SyntaxKind.DotToken, dot),
                 Name = IdentifierName(suffix.Identifier())
@@ -2525,9 +2052,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new GenericInstantiationExpressionSyntax()
             {
-                FirstToken = first,
-                LastToken = last,
-                Span = span,
                 Expression = receiver,
                 TypeArguments = (GenericArgumentListSyntax)Visit(typeArguments)
             };
@@ -2535,9 +2059,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new IndexExpressionSyntax()
         {
-            FirstToken = first,
-            LastToken = last,
-            Span = span,
             Receiver = receiver,
             DoubleColonToken = Token(SyntaxKind.DoubleColonToken, suffix.Double_Colon()),
             Index = (ExpressionSyntax)Visit(suffix.index_operand())
@@ -2548,9 +2069,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new UnaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.MinusToken, context.Minus()),
             Operand = (ExpressionSyntax)Visit(context.arithmetic_expression())
         };
@@ -2560,9 +2078,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new UnaryExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.PlusToken, context.Plus()),
             Operand = (ExpressionSyntax)Visit(context.arithmetic_expression())
         };
@@ -2575,9 +2090,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new InvocationExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Callee = (ExpressionSyntax)Visit(context.postfix_level()),
             Arguments = (ArgumentListSyntax)VisitOrNull(context.arglist())
         };
@@ -2593,9 +2105,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new AttributedExpressionSyntax()
         {
-            FirstToken = attributes.FirstToken,
-            LastToken = expr.LastToken,
-            Span = GetSpan(attributes.FirstToken, expr.LastToken),
             Attributes = attributes,
             Expression = expr
         };
@@ -2605,9 +2114,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new GenericInstantiationExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Expression = (ExpressionSyntax)Visit(context.postfix_level()),
             TypeArguments = (GenericArgumentListSyntax)Visit(context.generic_arg_list())
         };
@@ -2617,9 +2123,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new InvocationExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Callee = (ExpressionSyntax)Visit(context.postfix_level()),
             Arguments = (ArgumentListSyntax)Visit(context.call_arguments())
         };
@@ -2629,9 +2132,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ArgumentListSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Call_Open_Paren()),
             CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren()),
             Arguments = new()
@@ -2641,9 +2141,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
                     ExpressionSyntax expr = (ExpressionSyntax)Visit(e);
                     return new ArgumentSyntax()
                     {
-                        FirstToken = expr.FirstToken,
-                        LastToken = expr.LastToken,
-                        Span = expr.Span,
                         Expression = expr
                     };
                 }).ToList(),
@@ -2663,9 +2160,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new NameExpressionSyntax()
         {
-            FirstToken = name.FirstToken,
-            LastToken = name.LastToken,
-            Span = name.Span,
             Name = name
         };
     }
@@ -2674,9 +2168,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new KeyValueExpressionSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Key = (ExpressionSyntax)Visit(context.operator_expression()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             Value = (ExpressionSyntax)Visit(context.assignment_expression())
@@ -2693,9 +2184,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new AttributedNameSyntax()
         {
-            FirstToken = attributes.FirstToken,
-            LastToken = name.LastToken,
-            Span = GetSpan(attributes.FirstToken, name.LastToken),
             Attributes = attributes,
             Name = name
         };
@@ -2705,9 +2193,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ArgumentSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Name = Identifier(context.Identifier()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             Expression = (ExpressionSyntax)Visit(context.simple_expression())
@@ -2725,12 +2210,8 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             ModifierListSyntax modifierList = GetModifierList([context.member_access_modifier(), context.member_oop_modifier(), .. context.member_special_modifier()]);
             MemberDeclarationSyntax memberSyntax = (MemberDeclarationSyntax)Visit(memberDeclaration);
 
-            SyntaxToken first = (attribList ?? (SyntaxNode)modifierList ?? memberSyntax).FirstToken;
             return memberSyntax with
             {
-                FirstToken = first,
-                LastToken = memberSyntax.LastToken,
-                Span = GetSpan(first, memberSyntax.LastToken),
                 Attributes = attribList,
                 Modifiers = modifierList
             };
@@ -2741,12 +2222,8 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             AttributeListSyntax attribList = GetAttributeList(context.attribute());
             OperatorDeclarationSyntax operatorSyntax = (OperatorDeclarationSyntax)Visit(operatorDeclaration);
 
-            SyntaxToken first = (attribList ?? (SyntaxNode)operatorSyntax).FirstToken;
             return operatorSyntax with
             {
-                FirstToken = first,
-                LastToken = operatorSyntax.LastToken,
-                Span = GetSpan(first, operatorSyntax.LastToken),
                 Attributes = attribList
             };
         }
@@ -2764,9 +2241,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
             return new FunctionDeclarationSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 Identifier = Identifier(context.Identifier()),
                 TypeParameters = (GenericParameterListSyntax)VisitOrNull(context.generic_parameter_list()),
                 Parameters = paramList,
@@ -2786,9 +2260,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new FieldDeclarationSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             VarOrValKeyword = keywordToken,
             Identifier = Identifier(context.Identifier()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
@@ -2806,9 +2277,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             return new EventDeclarationSyntax()
             {
-                FirstToken = ToSyntaxToken(context.Start),
-                LastToken = ToSyntaxToken(context.Stop),
-                Span = GetSpan(context),
                 Identifier = Identifier(context.Identifier()),
                 TypeParameters = (GenericParameterListSyntax)VisitOrNull(context.generic_parameter_list()),
                 ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
@@ -2820,9 +2288,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new PropertyDeclarationSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Identifier = Identifier(context.Identifier()),
             TypeParameters = (GenericParameterListSyntax)VisitOrNull(context.generic_parameter_list()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
@@ -2838,9 +2303,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new OperatorDeclarationSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OperatorToken = Token(SyntaxKind.CustomOperatorToken, context.Custom_Operator()),
             Parameters = paramList,
             ColonToken = colonToken,
@@ -2867,9 +2329,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return (new()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             Parameters = new()
             {
                 Nodes = context.bare_parameter().Select(Visit).Cast<ParameterSyntax>().ToList(),
@@ -2882,9 +2341,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ParameterListSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren() ?? context.Call_Open_Paren()),
             CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren()),
             Parameters = new()
@@ -2906,9 +2362,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new ParameterSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ValOrVarKeyword = keywordToken,
             Modifier = (ParameterModifierSyntax)VisitOrNull(context.parameter_modifier()),
             Identifier = Identifier(context.Identifier()),
@@ -2929,9 +2382,6 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new ParameterSyntax()
         {
-            FirstToken = ToSyntaxToken(context.Start),
-            LastToken = ToSyntaxToken(context.Stop),
-            Span = GetSpan(context),
             ValOrVarKeyword = keywordToken,
             Modifier = (ParameterModifierSyntax)VisitOrNull(context.parameter_modifier()),
             Identifier = Identifier(context.Identifier()),

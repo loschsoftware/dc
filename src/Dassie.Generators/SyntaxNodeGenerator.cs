@@ -54,9 +54,7 @@ public sealed class SyntaxNodeGenerator : IIncrementalGenerator
 
     private static string GenerateChildren(INamedTypeSymbol node, INamedTypeSymbol root, Stack<INamedTypeSymbol> hierarchy)
     {
-        if (node.GetMembers("GetChildren").OfType<IMethodSymbol>().Any(m => m.IsOverride && m.Parameters.IsEmpty))
-            return "";
-
+        List<string> children = new();
         StringBuilder body = new();
         foreach (INamedTypeSymbol type in hierarchy)
         {
@@ -70,6 +68,7 @@ public sealed class SyntaxNodeGenerator : IIncrementalGenerator
                 string name = property.Name;
                 if (IsNode(property.Type, root))
                 {
+                    children.Add(name);
                     body.AppendLine($"        if ({name} is not null)");
                     body.AppendLine($"            yield return {name};");
                 }
@@ -84,6 +83,7 @@ public sealed class SyntaxNodeGenerator : IIncrementalGenerator
                     if (sequence is null)
                         continue;
 
+                    children.Add(name);
                     body.AppendLine($"        if ({name} is not null)");
                     body.AppendLine($"            foreach (SyntaxNode child in {sequence})");
                     body.AppendLine("                yield return child;");
@@ -92,7 +92,27 @@ public sealed class SyntaxNodeGenerator : IIncrementalGenerator
         }
 
         const string signature = "public override System.Collections.Generic.IEnumerable<SyntaxNode> GetChildren()";
-        return body.Length == 0 ? $"{signature} => [];" : $"{signature}\n    {{\n{body}    }}";
+        string traversal = body.Length == 0 ? $"{signature} => [];" : $"{signature}\n    {{\n{body}    }}";
+        if (node.GetMembers("GetChildren").OfType<IMethodSymbol>().Any(m => m.IsOverride && m.Parameters.IsEmpty))
+            traversal = "";
+
+        string Boundary(bool last)
+        {
+            if (node.Name == "SyntaxToken")
+                return "this";
+
+            IEnumerable<string> ordered = last ? children.AsEnumerable().Reverse() : children;
+            return string.Join(" ?? ", ordered
+                .Select(name => $"FindToken({name}, last: {(last ? "true" : "false")})")
+                .Append("SyntaxToken.None"));
+        }
+
+        return $$"""
+            public override SyntaxToken FirstToken => {{Boundary(false)}};
+                public override SyntaxToken LastToken => {{Boundary(true)}};
+
+                {{traversal}}
+            """;
     }
 
     private static string Generate(string name, string children)

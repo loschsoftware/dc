@@ -21,6 +21,8 @@ internal partial record SyntaxToken : SyntaxNode
     public static SyntaxToken None { get; } = new();
     public override SyntaxKind Kind => TokenKind;
     public SyntaxKind TokenKind { get; init; }
+    internal TextSpan TokenSpan { get; init; } = TextSpan.None;
+    public override TextSpan Span => TokenSpan;
 
     public string Text { get; init; }
     public object Value { get; init; }
@@ -74,9 +76,75 @@ internal record SeparatedSyntaxList<TNode> : SeparatedSyntaxList
 internal abstract record SyntaxNode
 {
     public abstract SyntaxKind Kind { get; }
-    public TextSpan Span { get; init; } = TextSpan.None;
-    public SyntaxToken FirstToken { get; init; } = SyntaxToken.None;
-    public SyntaxToken LastToken { get; init; } = SyntaxToken.None;
+    public abstract SyntaxToken FirstToken { get; }
+    public abstract SyntaxToken LastToken { get; }
+
+    public virtual TextSpan Span
+    {
+        get
+        {
+            SyntaxToken first = FirstToken;
+            if (ReferenceEquals(first, SyntaxToken.None))
+                return EmptySpan;
+
+            TextSpan start = first.Span;
+            TextSpan end = LastToken.Span;
+            if (start.Start < 0 || end.Start < start.Start || end.End < start.End)
+                return TextSpan.None;
+
+            return TextSpan.FromBounds(start.Start, end.End);
+        }
+    }
+
+    protected virtual TextSpan EmptySpan => TextSpan.None;
+
+    protected virtual bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append($"Kind = {Kind}, Span = {Span}");
+        return true;
+    }
+
+    protected static SyntaxToken FindToken(SyntaxNode node, bool last)
+    {
+        SyntaxToken token = last ? node?.LastToken : node?.FirstToken;
+        return ReferenceEquals(token, SyntaxToken.None) ? null : token;
+    }
+
+    protected static SyntaxToken FindToken(IReadOnlyList<SyntaxNode> nodes, bool last)
+    {
+        if (nodes is null)
+            return null;
+
+        for (int i = 0; i < nodes.Count; i++)
+            if (FindToken(nodes[last ? nodes.Count - 1 - i : i], last) is { } token)
+                return token;
+
+        return null;
+    }
+
+    protected static SyntaxToken FindToken<T>(SeparatedSyntaxList<T> list, bool last) where T : SyntaxNode
+    {
+        if (list is null)
+            return null;
+
+        int count = Math.Max(list.Nodes.Count, list.Separators.Count);
+
+        for (int i = 0; i < count; i++)
+        {
+            int index = last ? count - 1 - i : i;
+
+            SyntaxNode node = index < list.Nodes.Count ? list.Nodes[index] : null;
+            SyntaxToken separator = index < list.Separators.Count ? list.Separators[index] : null;
+            SyntaxToken token = last
+                ? FindToken(separator, last) ?? FindToken(node, last)
+                : FindToken(node, last) ?? FindToken(separator, last);
+
+            if (token is not null)
+                return token;
+        }
+
+        return null;
+    }
 
     public abstract void Accept(SyntaxVisitor visitor);
     public abstract TResult Accept<TResult>(SyntaxVisitor<TResult> visitor);
@@ -95,7 +163,13 @@ internal partial record CompilationUnitSyntax : SyntaxNode
     public SyntaxToken EndOfFileToken { get; init; } = SyntaxToken.None;
 }
 
-internal partial record FileBodySyntax : SyntaxNode
+internal abstract record PossiblyEmptySyntaxNode : SyntaxNode
+{
+    internal int InsertionPosition { get; init; } = -1;
+    protected override TextSpan EmptySpan => new(InsertionPosition, 0);
+}
+
+internal partial record FileBodySyntax : PossiblyEmptySyntaxNode
 {
     public override SyntaxKind Kind => SyntaxKind.FileBody;
     public IReadOnlyList<SyntaxNode> Items { get; init; } = [];
@@ -953,7 +1027,7 @@ internal partial record FunctionPointerExpressionSyntax : ExpressionSyntax
     public ExpressionSyntax Target { get; init; }
 }
 
-internal partial record FunctionPointerParameterListSyntax : SyntaxNode
+internal partial record FunctionPointerParameterListSyntax : PossiblyEmptySyntaxNode
 {
     public override SyntaxKind Kind => SyntaxKind.FunctionPointerParameterList;
     public SyntaxToken OpenParenToken { get; init; }

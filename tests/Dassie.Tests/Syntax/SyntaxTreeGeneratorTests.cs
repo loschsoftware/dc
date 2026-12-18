@@ -1,6 +1,7 @@
 using Antlr4.Runtime;
 using Dassie.Parser.New;
 using Dassie.Syntax;
+using Dassie.Syntax.Synthesis;
 using Dassie.Text;
 using Assert = Xunit.Assert;
 
@@ -34,6 +35,112 @@ public class SyntaxTreeGeneratorTests
         Assert.Equal(new TextSpan(0, 0), root.Body.Span);
         Assert.Equal(SyntaxKind.EndOfFileToken, root.EndOfFileToken.Kind);
         Assert.Equal(new TextSpan(0, 0), root.EndOfFileToken.Span);
+        Assert.Same(root.EndOfFileToken, root.FirstToken);
+        Assert.Same(root.EndOfFileToken, root.LastToken);
+    }
+
+    [Fact]
+    public static void Span_UsesRepresentedTokensAndTracksReplacedChildren()
+    {
+        var root = Generate("  1 + 22\n");
+        var sum = Assert.IsType<BinaryExpressionSyntax>(Assert.Single(root.Body.Items));
+        Assert.Equal(new TextSpan(2, 6), root.Body.Span);
+        Assert.Equal(new TextSpan(2, 7), root.Span);
+
+        var shortened = root.Body with { Items = [sum.Right] };
+        Assert.Equal(new TextSpan(6, 2), shortened.Span);
+        Assert.Equal(TextSpan.None, (sum with { Left = sum.Right, Right = sum.Left }).Span);
+    }
+
+    [Fact]
+    public static void Span_UsesInsertionPositionOnlyWhileTokenless()
+    {
+        var empty = Generate("import A.B.C").Body;
+        var populated = empty with { Items = Generate("42").Body.Items };
+        Assert.Equal(new TextSpan(12, 0), empty.Span);
+        Assert.Equal(new TextSpan(0, 2), populated.Span);
+        Assert.Equal(TextSpan.None, new FileBodySyntax().Span);
+        Assert.Equal(TextSpan.None, SyntaxToken.None.Span);
+    }
+
+    [Fact]
+    public static void Span_RejectsUnpositionedBoundaries()
+    {
+        var sum = GenerateSingle<BinaryExpressionSyntax>("1 + 2");
+        var synthetic = SyntaxFactory.Expressions.Empty();
+        Assert.Equal(TextSpan.None, synthetic.Span);
+        Assert.Equal(TextSpan.None, (sum with { Left = synthetic }).Span);
+        Assert.Equal(TextSpan.None, (sum with { Right = synthetic }).Span);
+    }
+
+    [Theory]
+    [InlineData("func target", 0, 0)]
+    [InlineData("func (T) target", 3, 1)]
+    [InlineData("func (T): R target", 6, 1)]
+    public static void FunctionPointer_TracksEmptyAndPopulatedParameterSpans(string source, int length, int count)
+    {
+        var pointer = GenerateSingle<FunctionPointerExpressionSyntax>(source);
+        Assert.Equal(new TextSpan(5, length), pointer.Parameters.Span);
+        Assert.Equal(count, pointer.Parameters.ParameterTypes.Nodes.Count);
+        Assert.Equal(new TextSpan(0, source.Length), pointer.Span);
+    }
+
+    [Fact]
+    public static void Boundaries_UseRepresentedTokensAndSkipUnrepresentedTerminators()
+    {
+        var root = Generate("import A\n1\n2\n");
+        var import = Assert.IsType<ImportDirectiveSyntax>(Assert.Single(root.Directives));
+        var first = Assert.IsType<LiteralExpressionSyntax>(root.Body.Items[0]).LiteralToken;
+        var last = Assert.IsType<LiteralExpressionSyntax>(root.Body.Items[1]).LiteralToken;
+
+        Assert.Same(import.ImportKeyword, root.FirstToken);
+        Assert.Same(root.EndOfFileToken, root.LastToken);
+        Assert.Same(first, root.Body.FirstToken);
+        Assert.Same(last, root.Body.LastToken);
+        Assert.Same(first, first.FirstToken);
+        Assert.Same(first, first.LastToken);
+        Assert.Contains(nameof(SyntaxKind.IntegerLiteralToken), first.ToString());
+    }
+
+    [Fact]
+    public static void Boundaries_FollowReplacedChildrenAndInheritedModifiers()
+    {
+        var name = SyntaxFactory.Primitives.Name("x");
+        var field = new FieldDeclarationSyntax { Identifier = name.Identifier };
+        var modifier = SyntaxFactory.Primitives.Token(SyntaxKind.ValKeyword);
+        var initializer = SyntaxFactory.Expressions.Empty();
+        var updated = field with
+        {
+            Modifiers = new() { Modifiers = [modifier] },
+            Initializer = initializer
+        };
+
+        Assert.Same(name.Identifier, field.FirstToken);
+        Assert.Same(name.Identifier, field.LastToken);
+        Assert.Same(modifier, updated.FirstToken);
+        Assert.Same(initializer.CloseParenToken, updated.LastToken);
+    }
+
+    [Fact]
+    public static void Boundaries_SkipEmptyChildrenAndIncludeTrailingSeparators()
+    {
+        var name = SyntaxFactory.Primitives.Name("x");
+        var comma = SyntaxFactory.Primitives.Token(SyntaxKind.CommaToken);
+        var import = new ImportDirectiveSyntax
+        {
+            Names = new() { Nodes = [name], Separators = [comma] }
+        };
+        var error = new ErrorSyntaxNode
+        {
+            Tokens = [SyntaxToken.None],
+            Children = [new IdentifierNameSyntax(), import, new FileBodySyntax()]
+        };
+
+        Assert.Same(name.Identifier, error.FirstToken);
+        Assert.Same(comma, error.LastToken);
+        var missing = import with { Names = new() };
+        Assert.Same(SyntaxToken.None, missing.FirstToken);
+        Assert.Same(SyntaxToken.None, missing.LastToken);
     }
 
     [Fact]

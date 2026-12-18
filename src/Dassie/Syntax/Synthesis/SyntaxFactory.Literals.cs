@@ -1,4 +1,6 @@
-﻿namespace Dassie.Syntax.Synthesis;
+﻿using Dassie.Syntax.Helpers;
+
+namespace Dassie.Syntax.Synthesis;
 
 internal static partial class SyntaxFactory
 {
@@ -14,5 +16,12 @@ internal static partial class SyntaxFactory
                 Text = GetTokenText(kind)
             };
         }
+
+        public static SyntaxToken String(string text) => new()
+        {
+            TokenKind = SyntaxKind.StringLiteralToken,
+            Value = text,
+            Text = $"\"{StringHelpers.EscapeString(text)}\"",
+        };
     }
 }
