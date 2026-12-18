@@ -201,12 +201,10 @@ fragment CustomOperatorCharacter
 	| Tilde
 	;
 
-// Custom operators are lexed by maximal munch: 'x=-y' contains the operator '=-' (write 'x = -y').
-// The named form '/name/' needs whitespace on both sides, so 'a/b/c' and '(a/b)*(c/d)' are plain divisions.
 Custom_Operator
 	: Open_Paren CustomOperatorCharacter Close_Paren
 	| CustomOperatorCharacter CustomOperatorCharacter+
-	| Slash IdentifierOrKeyword Slash {this.IsPrecededByWhitespace() && this.IsFollowedByWhitespace()}?
+	| Slash (~[/ \t\f\r\n\u000B\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000])+ Slash {this.IsPrecededByWhitespace() && this.IsFollowedByWhitespace()}?
 	;
 
 fragment Integer_Suffix: [sS][bB] | [bB] | [sS] | [uU][sS] | [uU] | [lL] | [uU][lL] | [nN] | [uU][nN];

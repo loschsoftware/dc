@@ -246,6 +246,28 @@ public class SyntaxTreeGeneratorTests
         Assert.Equal(new TextSpan(10, 1), sum.OperatorToken.Span);
     }
 
+    [Theory]
+    [InlineData("1 /add/ 2", "/add/")]
+    [InlineData("1 /►/ 2", "/►/")]
+    [InlineData("1 /a-b/ 2", "/a-b/")]
+    public static void NamedCustomOperator_AcceptsAnyNonWhitespaceName(string source, string operatorText)
+    {
+        var expression = GenerateSingle<BinaryExpressionSyntax>(source);
+
+        Assert.Equal(SyntaxKind.CustomOperatorToken, expression.OperatorToken.Kind);
+        Assert.Equal(operatorText, expression.OperatorToken.Text);
+    }
+
+    [Theory]
+    [InlineData("a/b/c")]
+    [InlineData("(a/b)*(c/d)")]
+    public static void SlashesWithoutSurroundingWhitespace_AreDivisions(string source)
+    {
+        var expression = GenerateSingle<BinaryExpressionSyntax>(source);
+
+        Assert.NotEqual(SyntaxKind.CustomOperatorToken, expression.OperatorToken.Kind);
+    }
+
     [Fact]
     public static void Arithmetic_NestsMultiplicationInsideAddition()
     {
