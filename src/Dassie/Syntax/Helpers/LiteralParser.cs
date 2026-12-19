@@ -58,6 +58,9 @@ internal static class LiteralParser
         }
         else if (literal.StartsWith("0b"))
         {
+            if (literal.Equals("0b", StringComparison.OrdinalIgnoreCase))
+                return (byte)0;
+
             style = NumberStyles.BinaryNumber;
             literal = literal[2..];
         }

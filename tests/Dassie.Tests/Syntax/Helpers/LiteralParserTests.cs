@@ -10,7 +10,9 @@ public class LiteralParserTests
         { "30s", (short)30 },
         { "0b1101un", (nuint)0b1101 },
         { "0xABCUL", 0xABCUL },
-        { "1'2'3sB", (sbyte)123 }
+        { "1'2'3sB", (sbyte)123 },
+        { "0b", (byte)0 },
+        { "0B", (byte)0 }
     };
 
     [Theory]
