@@ -1,4 +1,5 @@
 using Antlr4.Runtime;
+using Antlr4.Runtime.Atn;
 using Dassie.Parser.New;
 using Dassie.Syntax;
 using Dassie.Syntax.Synthesis;
@@ -391,6 +392,22 @@ public class SyntaxTreeGeneratorTests
     [InlineData("{\n    x = 1\n    x + 2\n}")]
     [InlineData("? x > 0 = x : = -x")]
     [InlineData("(x: int) => x + 1")]
+    [InlineData("add = func (x: int, y: int): int => x + y")]
+    [InlineData("add = (func y: int => x + y)")]
+    [InlineData("f = func& x => x")]
+    [InlineData("f = func () => x += 1")]
+    [InlineData("f (func (x) => x), y")]
+    [InlineData("func (T): R a.b[int](x)")]
+    [InlineData("func this.Run")]
+    [InlineData("func (a::b)")]
+    [InlineData("(memory::pointer) += 1")]
+    [InlineData("(x) = 5")]
+    [InlineData("((a.b)) = (c) = 5")]
+    [InlineData("x = \"a\": utf8")]
+    [InlineData("println \"a\":	utf8, \"b\":utf8")]
+    [InlineData("? a = \"b\": utf8 : c = \"d\": e = \"f\"")]
+    [InlineData("$x = {\n    ? A = \"a\": B = \"b\"\n}")]
+    [InlineData("[\"a\": f x, \"b\": g y]")]
     public static void GetFullText_PreservesExpressionSpellingAndPunctuation(string source)
         => Assert.Equal(source, Generate(source).GetFullText());
 
@@ -406,6 +423,8 @@ public class SyntaxTreeGeneratorTests
     [InlineData("type Container = { global static = {} }")]
     [InlineData("type Derived : Base, Other")]
     [InlineData("type Alias = int")]
+    [InlineData("type Even = int[/IsMultipleOf/ 2]")]
+    [InlineData("type M = Map[A,/Op/ 2 && /Other/ 3]")]
     [InlineData("type Empty = {}")]
     [InlineData("type Test = {\n    Foo x: int, y: int = x\n    Bar (x: int) = x\n}")]
     [InlineData("add (x: int, y: int): int = x + y")]
@@ -453,5 +472,111 @@ public class SyntaxTreeGeneratorTests
         Assert.Equal("  1 #[before]# +\t2", sum.GetFullText());
         Assert.Equal(" # end\r\n", root.EndOfFileToken.GetFullText());
         Assert.Equal(source, root.GetFullText());
+    }
+
+    [Theory]
+    [InlineData("func (x: int): int => x", "func", true)]
+    [InlineData("func () => 1", "func", false)]
+    [InlineData("func x: int => x", "func", false)]
+    [InlineData("func& x => x", "func&", false)]
+    public static void FuncLambda_IsFunctionPointerToLambda(string source, string keyword, bool hasReturnType)
+    {
+        var pointer = GenerateSingle<FunctionPointerExpressionSyntax>(source);
+        var lambda = Assert.IsType<LambdaExpressionSyntax>(pointer.Target);
+
+        Assert.Equal(keyword, pointer.FuncKeyword.Text);
+        Assert.Equal(new TextSpan(lambda.Span.Start, 0), pointer.Parameters.Span);
+        Assert.Equal(hasReturnType, lambda.ReturnType != null);
+        Assert.Equal(new TextSpan(0, source.Length), pointer.Span);
+    }
+
+    [Fact]
+    public static void ParenthesizedAssignmentTarget_KeepsParentheses()
+    {
+        var assignment = GenerateSingle<AssignmentExpressionSyntax>("(a::b) += 1");
+        var target = Assert.IsType<ParenthesizedExpressionSyntax>(assignment.Left);
+
+        Assert.IsType<IndexExpressionSyntax>(target.Expression);
+        Assert.Equal(SyntaxKind.PlusEqualsToken, assignment.OperatorToken.Kind);
+    }
+
+    [Theory]
+    [InlineData("x = \"a\": utf8")]
+    [InlineData("x = \"a\":utf8")]
+    public static void StringProcessor_AllowsWhitespaceAfterColon(string source)
+    {
+        var assignment = GenerateSingle<LocalDeclarationOrAssignmentExpressionSyntax>(source);
+        var processed = Assert.IsType<ProcessedStringExpressionSyntax>(assignment.Value);
+
+        Assert.Equal(SyntaxKind.ColonToken, processed.ColonToken.Kind);
+    }
+
+    [Fact]
+    public static void ColonAfterString_StartsElifInsideIfAndEntryInsideDictionary()
+    {
+        var conditional = GenerateSingle<IfExpressionSyntax>("? a = \"b\": c = \"d\"");
+        Assert.Equal(SyntaxKind.ColonToken, Assert.Single(conditional.ElseIfClauses).ColonToken.Kind);
+
+        var dictionary = GenerateSingle<DictionaryExpressionSyntax>("[\"a\": f x, \"b\": y]");
+        Assert.Equal(2, dictionary.Elements.Nodes.Count);
+    }
+
+    [Fact]
+    public static void Condition_EndsAtEqualsAfterLambdaBody()
+    {
+        var conditional = GenerateSingle<IfExpressionSyntax>("? f x => x.y = z = 5");
+
+        Assert.Equal("f x => x.y", conditional.IfClause.Condition.GetFullText().Trim());
+        Assert.Equal("z = 5", conditional.IfClause.Body.GetFullText().Trim());
+    }
+
+    // ParseCompilationUnit silently repeats the parse in the much slower LL mode if SLL fails
+    [Theory]
+    [InlineData("add = func (x: int): List[int] => [x]")]
+    [InlineData("f = func (T): R target")]
+    [InlineData("[func y: int => y, 1]")]
+    [InlineData("[1, func y: (T, U) => y]")]
+    [InlineData("? c = func f : b = c")]
+    [InlineData("? a = func x => x : b = c")]
+    [InlineData("(a::b) = 5")]
+    [InlineData("[f x, (a::b) = 5]")]
+    [InlineData("[f x, y = 5]")]
+    [InlineData("f(g x, y = 5)")]
+    [InlineData("? f x, y = 5")]
+    [InlineData("? c = f y : d = e")]
+    [InlineData("? c = f a, b : d = e")]
+    [InlineData("? c = f y: a : d = e")]
+    [InlineData("$x = {? 1 = f y : z = 2}")]
+    [InlineData("[\"a\": f x, \"b\": g y]")]
+    [InlineData("[\"a\": f x, y, \"b\": g y]")]
+    [InlineData("[\"a\": func x => f x, \"b\": 2]")]
+    [InlineData("[\"a\": ? c = f x, \"b\": 2]")]
+    [InlineData("[\"a\": ? c = f x, y : d = 2, \"b\": 3]")]
+    [InlineData("? xs.Any x => x.IsReady = y")]
+    [InlineData("? xs.Any func x => x.IsReady = y = 5")]
+    [InlineData("@ xs.Any x => (x.y) = z")]
+    [InlineData("!@ xs.Any x => x.y = z")]
+    [InlineData("$lock f x => x.y = z")]
+    [InlineData("!? f x => x.y = z !: g x => x.y = w")]
+    [InlineData("? c = \"a\": d = \"b\"")]
+    [InlineData("? c = \"a\": x > 5 = \"b\"")]
+    [InlineData("? c = \"a\": utf8 : d = \"b\": utf8 : = \"c\": utf8")]
+    [InlineData("? c = f \"a\": utf8, 2 : d = 3")]
+    [InlineData("? \"a\": utf8 == y = 3")]
+    [InlineData("$try = f a, b $catch = c")]
+    [InlineData("? $x = {? a = T = b: c = d} = e")]
+    [InlineData("? a = !? b = f 1, c !: d = e")]
+    [InlineData("? a = $try = \"x\": utf8 $catch = y : b = c")]
+    public static void ValidSource_ParsesWithoutFullContextPrediction(string source)
+    {
+        DassieParser parser = new(new CommonTokenStream(new DassieLexer(CharStreams.fromString(source))))
+        {
+            ErrorHandler = new BailErrorStrategy()
+        };
+        parser.Interpreter.PredictionMode = PredictionMode.SLL;
+
+        parser.compilation_unit();
+
+        Assert.Equal(source, Generate(source).GetFullText());
     }
 }

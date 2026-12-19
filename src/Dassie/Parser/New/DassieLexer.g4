@@ -5,7 +5,8 @@ options { superClass = DassieLexerBase; }
 // Token types that no lexer rule produces: DassieLexerBase retypes existing tokens to these.
 //  - Call_Open_Paren:        '(' directly after an identifier, 'this', ')' or ']' (no whitespace): f(x).y is (f(x)).y
 //  - String_Processor_Colon: ':' glued to a string literal on both sides: "...":Processor
-tokens { Call_Open_Paren, String_Processor_Colon }
+//  - String_Colon:           ':' glued to a string literal on the left only, before a name: "...": x
+tokens { Call_Open_Paren, String_Processor_Colon, String_Colon }
 
 channels { Comments_Channel, Whitespace_Channel }
 
@@ -204,7 +205,7 @@ fragment CustomOperatorCharacter
 Custom_Operator
 	: Open_Paren CustomOperatorCharacter Close_Paren
 	| CustomOperatorCharacter CustomOperatorCharacter+
-	| Slash (~[/ \t\f\r\n\u000B\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000])+ Slash {this.IsPrecededByWhitespace() && this.IsFollowedByWhitespace()}?
+	| Slash (~[/ \t\f\r\n\u000B\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000])+ Slash {this.IsNamedOperatorPosition()}?
 	;
 
 fragment Integer_Suffix: [sS][bB] | [bB] | [sS] | [uU][sS] | [uU] | [lL] | [uU][lL] | [nN] | [uU][nN];

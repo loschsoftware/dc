@@ -19,8 +19,11 @@ options { tokenVocab = DassieLexer; }
 // Tokens produced by DassieLexerBase rather than by a lexer rule:
 //   Call_Open_Paren         '(' glued to a preceding identifier, 'this', ')' or ']'. 'f(x).y' is '(f(x)).y', while
 //                           'f (x).y' passes '(x).y' to f. Like 'f (a, b)', 'f(a, b)' passes one tuple argument.
-//   String_Processor_Colon  ':' glued to a string literal on both sides: "...":Processor. A spaced ':' after a
-//                           string is a dictionary separator or an elif/else marker.
+//   String_Processor_Colon  ':' glued to a string literal on both sides: "...":Processor. A ':' with whitespace
+//                           before it is always a dictionary separator or an elif/else marker.
+//   String_Colon            ':' glued to a string literal on the left only, followed by a name and not directly
+//                           inside of '[...]'. A processor ('x = "...": utf8') unless it starts an elif or match
+//                           case ('? a = "...": b = c'), see IsStringProcessor.
 //
 // Expression ladder, from loosest to tightest binding:
 //   expression              x ? cond, x !? cond (statement modifiers; apply to everything on their left)
@@ -54,6 +57,12 @@ options { tokenVocab = DassieLexer; }
 //   - dangling elif/else/catch/finally: they attach to the innermost open construct
 //   - generic arguments: an argument that is both a valid type and a valid expression ('List[T]', 'a[i]') is a type
 // All other alternatives are disjoint.
+//
+// Semantic predicates:
+// The parser runs in SLL mode first, which does not know the rule that invoked the current one and so cannot tell, for
+// example, whether '=' may follow an argument. Where that matters, a predicate (see DassieParserExtensions.cs) supplies
+// the missing context, so that the slower LL mode is practically never needed for valid files. Predicates must be at
+// the left edge of an alternative, otherwise prediction ignores them.
 
 // =====================================================================================================================
 // Files
@@ -106,7 +115,7 @@ assignment_expression
     ;
 
 assignment_operand
-    : assignment_form
+    : {!this.IsInCondition()}? assignment_form
     | keyword_expression
     | operator_expression
     ;
@@ -122,6 +131,7 @@ assignment_target
     : Asterisk+ postfix_level
     | (Identifier | this_atom | expression_atom) (call_arguments* target_suffix)+
     | Open_Paren deconstruction_element (Comma deconstruction_element)+ Close_Paren
+    | Open_Paren (Identifier | assignment_target) Close_Paren
     | wildcard_atom
     ;
 
@@ -161,7 +171,9 @@ assignment_operator
 // possible. They can appear wherever an assignment_expression can; as operands of operators they need parentheses.
 keyword_expression
     : (parenthesized_parameter_list (Colon type_name)? | bare_lambda_parameter) Equals_Greater assignment_expression  #anonymous_function_expression
-    | op=(Func | Func_Ampersand) function_pointer_parameter_list postfix_level             #function_pointer_expression
+    // Must precede #function_pointer_expression: '[func x: (T, U) => x]' is not 'func x' followed by ':'
+    | op=(Func | Func_Ampersand) func_lambda                                                #func_lambda_expression
+    | op=(Func | Func_Ampersand) function_pointer_parameter_list function_pointer_target    #function_pointer_expression
     | if_branch (Semicolon? elif_branch)* (Semicolon? else_branch)?                         #prefix_if_expression
     | unless_branch (Semicolon? else_unless_branch)* (Semicolon? else_branch)?              #prefix_unless_expression
     | At_Sign
@@ -175,6 +187,17 @@ keyword_expression
     | Raise assignment_expression                                                           #raise_expression
     | Raise                                                                                 #rethrow_exception
     | Lock operator_expression Equals assignment_expression                                 #lock_statement
+    ;
+
+// After 'func', a single parameter may have a type without needing parentheses: 'func x: int => ...'. Several
+// parameters need them, because 'f func a, b => c' passes two arguments.
+func_lambda
+    : (parenthesized_parameter_list (Colon type_name)? | bare_parameter) Equals_Greater assignment_expression
+    ;
+
+// Anything that can name a function. Never starts with '[', which would be read as generic arguments of the return type.
+function_pointer_target
+    : (Identifier | this_atom | expression_atom) (call_arguments | target_suffix)*
     ;
 
 // Binary operators from '<-' down to comparisons and type tests, listed from tightest to loosest binding.
@@ -230,11 +253,11 @@ application_expression
     ;
 
 arglist
-    : argument (Comma (argument))* Double_Comma?
+    : argument ({this.ContinuesArgumentList()}? Comma argument)* Double_Comma?
     ;
 
 argument
-    : (Identifier Colon)? argument_expression
+    : ({this.IsNamedArgument()}? Identifier Colon)? argument_expression
     ;
 
 // Arguments cannot be unparenthesized assignments ('f (x = 5)'); 'f x = ...' declares a local function.
@@ -319,7 +342,10 @@ boolean_atom
     ;
 
 string_atom
-    : (String_Literal | Verbatim_String_Literal) (String_Processor_Colon type_name)?
+    : (String_Literal | Verbatim_String_Literal)
+      ( String_Processor_Colon type_name
+      | {this.IsStringProcessor()}? String_Colon type_name
+      )?
     ;
 
 character_atom
@@ -351,7 +377,7 @@ postfix_if_branch
     ;
 
 elif_branch
-    : Colon operator_expression Equals assignment_expression
+    : (Colon | String_Colon) operator_expression Equals assignment_expression
     ;
 
 else_branch
@@ -399,7 +425,7 @@ match_first_case
     ;
 
 match_alternative_case
-    : Colon match_case_expression Equals assignment_expression
+    : (Colon | String_Colon) match_case_expression Equals assignment_expression
     ;
 
 match_default_case

@@ -268,27 +268,12 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
     public override SyntaxNode VisitAnonymous_function_expression([NotNull] DassieParser.Anonymous_function_expressionContext context)
     {
-        ParameterListSyntax paramList = null;
-
-        if (context.parenthesized_parameter_list() is { } paramContext)
-            paramList = (ParameterListSyntax)Visit(paramContext);
-        else if (context.bare_lambda_parameter() is { } param)
-        {
-            paramList = new()
-            {
-                Parameters = new()
-                {
-                    Nodes = [(ParameterSyntax)Visit(param)]
-                }
-            };
-        }
-
         return new LambdaExpressionSyntax()
         {
             ArrowToken = Token(SyntaxKind.EqualsGreaterToken, context.Equals_Greater()),
             ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             ReturnType = (TypeSyntax)VisitOrNull(context.type_name()),
-            Parameters = paramList,
+            Parameters = LambdaParameters(context.parenthesized_parameter_list(), context.bare_lambda_parameter()),
             Body = (ExpressionSyntax)Visit(context.assignment_expression())
         };
     }
@@ -563,7 +548,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new ElseIfClauseSyntax()
         {
-            ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.Colon() ?? context.String_Colon()),
             Condition = (ExpressionSyntax)Visit(context.operator_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.assignment_expression())
@@ -789,16 +774,56 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
     public override SyntaxNode VisitFunction_pointer_expression([NotNull] DassieParser.Function_pointer_expressionContext context)
     {
-        SyntaxKind funcKeywordKind = SyntaxKind.FuncKeyword;
-
-        if (context.op.Type == DassieParser.Func_Ampersand)
-            funcKeywordKind = SyntaxKind.FuncAmpersandKeyword;
-
         return new FunctionPointerExpressionSyntax()
         {
-            FuncKeyword = Token(funcKeywordKind, context.op),
-            Target = (ExpressionSyntax)Visit(context.postfix_level()),
+            FuncKeyword = FuncKeyword(context.op),
+            Target = (ExpressionSyntax)Visit(context.function_pointer_target()),
             Parameters = (FunctionPointerParameterListSyntax)Visit(context.function_pointer_parameter_list())
+        };
+    }
+
+    public override SyntaxNode VisitFunction_pointer_target([NotNull] DassieParser.Function_pointer_targetContext context)
+        => PostfixChain(context);
+
+    public override SyntaxNode VisitFunc_lambda_expression([NotNull] DassieParser.Func_lambda_expressionContext context)
+    {
+        return new FunctionPointerExpressionSyntax()
+        {
+            FuncKeyword = FuncKeyword(context.op),
+            Target = (ExpressionSyntax)Visit(context.func_lambda()),
+            Parameters = new()
+            {
+                InsertionPosition = context.func_lambda().Start.StartIndex
+            }
+        };
+    }
+
+    public override SyntaxNode VisitFunc_lambda([NotNull] DassieParser.Func_lambdaContext context)
+    {
+        return new LambdaExpressionSyntax()
+        {
+            ArrowToken = Token(SyntaxKind.EqualsGreaterToken, context.Equals_Greater()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            ReturnType = (TypeSyntax)VisitOrNull(context.type_name()),
+            Parameters = LambdaParameters(context.parenthesized_parameter_list(), context.bare_parameter()),
+            Body = (ExpressionSyntax)Visit(context.assignment_expression())
+        };
+    }
+
+    private SyntaxToken FuncKeyword(IToken token)
+        => Token(token.Type == DassieParser.Func_Ampersand ? SyntaxKind.FuncAmpersandKeyword : SyntaxKind.FuncKeyword, token);
+
+    private ParameterListSyntax LambdaParameters(DassieParser.Parenthesized_parameter_listContext list, ParserRuleContext bareParameter)
+    {
+        if (list != null)
+            return (ParameterListSyntax)Visit(list);
+
+        return new()
+        {
+            Parameters = new()
+            {
+                Nodes = [(ParameterSyntax)Visit(bareParameter)]
+            }
         };
     }
 
@@ -1226,7 +1251,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     {
         return new MatchCaseSyntax()
         {
-            MarkerToken = Token(SyntaxKind.ColonToken, context.Colon()),
+            MarkerToken = Token(SyntaxKind.ColonToken, context.Colon() ?? context.String_Colon()),
             Expression = (ExpressionSyntax)Visit(context.match_case_expression()),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             Body = (ExpressionSyntax)Visit(context.assignment_expression())
@@ -1592,7 +1617,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new ProcessedStringExpressionSyntax()
         {
-            ColonToken = Token(SyntaxKind.ColonToken, context.String_Processor_Colon()),
+            ColonToken = Token(SyntaxKind.ColonToken, context.String_Processor_Colon() ?? context.String_Colon()),
             Type = (TypeSyntax)Visit(typeName),
             Expression = literal
         };
@@ -1981,6 +2006,23 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         if (context.wildcard_atom() is DassieParser.Wildcard_atomContext wildcard)
             return Visit(wildcard);
 
+        if (context.Open_Paren() is ITerminalNode openParen)
+        {
+            return new ParenthesizedExpressionSyntax()
+            {
+                OpenParenToken = Token(SyntaxKind.OpenParenToken, openParen),
+                Expression = context.assignment_target() is DassieParser.Assignment_targetContext target
+                    ? (ExpressionSyntax)Visit(target)
+                    : NameExpression(context.Identifier()),
+                CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren())
+            };
+        }
+
+        return PostfixChain(context);
+    }
+
+    private ExpressionSyntax PostfixChain(ParserRuleContext context)
+    {
         ExpressionSyntax result = null;
 
         foreach (IParseTree child in context.children)
@@ -1991,7 +2033,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
                 DassieParser.This_atomContext or DassieParser.Expression_atomContext => (ExpressionSyntax)Visit(child),
                 DassieParser.Call_argumentsContext args => MakeInvocation(result, args),
                 DassieParser.Target_suffixContext suffix => ApplyTargetSuffix(result, suffix),
-                _ => throw new UnreachableException($"Unexpected child '{child.GetText()}' in assignment target.")
+                _ => throw new UnreachableException($"Unexpected child '{child.GetText()}' in postfix chain.")
             };
         }
 

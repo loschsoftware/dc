@@ -11,7 +11,7 @@ namespace Dassie.Parser.New;
 
 public abstract class DassieLexerBase : Lexer
 {
-    private enum Delimiter { Brace, Other }
+    private enum Delimiter { Brace, Bracket, Other }
 
     private const int StartOfFile = -1;
 
@@ -121,7 +121,7 @@ public abstract class DassieLexerBase : Lexer
         if (candidate.Type == DassieLexer.Semicolon)
             return true;
 
-        if (_delimiters.TryPeek(out Delimiter innermost) && innermost == Delimiter.Other)
+        if (_delimiters.TryPeek(out Delimiter innermost) && innermost != Delimiter.Brace)
             return false;
 
         if (ContinuesOnNextLine(_lastSignificantType))
@@ -143,10 +143,13 @@ public abstract class DassieLexerBase : Lexer
                 _delimiters.Push(Delimiter.Brace);
                 break;
 
+            case DassieLexer.Open_Bracket:
+                _delimiters.Push(Delimiter.Bracket);
+                break;
+
             case DassieLexer.Open_Paren:
             case DassieLexer.Call_Open_Paren:
             case DassieLexer.Open_Paren_Bar:
-            case DassieLexer.Open_Bracket:
             case DassieLexer.At_Open_Bracket:
             case DassieLexer.Special_Symbol_Start:
                 _delimiters.Push(Delimiter.Other);
@@ -177,8 +180,8 @@ public abstract class DassieLexerBase : Lexer
     }
 
     /// <summary>
-    /// Produces the whitespace-sensitive tokens <see cref="DassieLexer.Call_Open_Paren"/> and
-    /// <see cref="DassieLexer.String_Processor_Colon"/>.
+    /// Produces the whitespace-sensitive tokens <see cref="DassieLexer.Call_Open_Paren"/>,
+    /// <see cref="DassieLexer.String_Processor_Colon"/> and <see cref="DassieLexer.String_Colon"/>.
     /// </summary>
     private void Retype(IToken token)
     {
@@ -192,11 +195,24 @@ public abstract class DassieLexerBase : Lexer
         }
 
         if (token.Type == DassieLexer.Colon
-            && _lastSignificantType is DassieLexer.String_Literal or DassieLexer.Verbatim_String_Literal
-            && IsIdentifierStart(CharAt(token.StopIndex + 1)))
+            && _lastSignificantType is DassieLexer.String_Literal or DassieLexer.Verbatim_String_Literal)
         {
-            ((CommonToken)token).Type = DassieLexer.String_Processor_Colon;
+            if (IsIdentifierStart(CharAt(token.StopIndex + 1)))
+                ((CommonToken)token).Type = DassieLexer.String_Processor_Colon;
+
+            // '["a": b]' is always a dictionary
+            else if ((!_delimiters.TryPeek(out Delimiter innermost) || innermost != Delimiter.Bracket)
+                && IsIdentifierStart(CharAt(SkipBlanks(token.StopIndex + 1))))
+                ((CommonToken)token).Type = DassieLexer.String_Colon;
         }
+    }
+
+    private int SkipBlanks(int index)
+    {
+        while (CharAt(index) is ' ' or '\t')
+            index++;
+
+        return index;
     }
 
     private void TerminateStatement(IToken before)
@@ -250,11 +266,19 @@ public abstract class DassieLexerBase : Lexer
     /// </summary>
     protected bool IsFollowedByIdentifierPart() => IsIdentifierPart(InputStream.LA(1));
 
-    /// <summary>True if the current token is preceded by whitespace or starts the file.</summary>
-    protected bool IsPrecededByWhitespace() => IsWhitespaceOrEnd(CharAt(TokenStartCharIndex - 1));
+    /// <summary>
+    /// True if the current token may be a named custom operator like <c>/add/</c>, as opposed to two divisions.
+    /// It has to be surrounded by whitespace, but may also directly follow <c>(</c>, <c>[</c> or <c>,</c>, where no
+    /// division is possible: <c>int[/IsEven/ 2]</c>, <c>(/add/) (a: int, b: int) = ...</c>.
+    /// </summary>
+    protected bool IsNamedOperatorPosition()
+    {
+        int previous = CharAt(TokenStartCharIndex - 1);
+        int next = InputStream.LA(1);
 
-    /// <summary>True if the current token is followed by whitespace or ends the file.</summary>
-    protected bool IsFollowedByWhitespace() => IsWhitespaceOrEnd(InputStream.LA(1));
+        return (IsWhitespaceOrEnd(previous) || previous is '(' or '[' or ',')
+            && (IsWhitespaceOrEnd(next) || (previous == '(' && next == ')'));
+    }
 
     /// <summary>
     /// Determines whether a line ending with the specified token continues on the next line.
@@ -319,6 +343,7 @@ public abstract class DassieLexerBase : Lexer
         // Type annotations and conversions
         or DassieLexer.Colon
         or DassieLexer.String_Processor_Colon
+        or DassieLexer.String_Colon
         or DassieLexer.Colon_Greater_Than
         or DassieLexer.Less_Than_Colon
         or DassieLexer.Less_Than_Question_Mark_Colon
