@@ -4,6 +4,9 @@ using Dassie.Parser.New;
 using Dassie.Syntax;
 using Dassie.Syntax.Synthesis;
 using Dassie.Text;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 using Assert = Xunit.Assert;
 
 namespace Dassie.Tests.Syntax;
@@ -578,5 +581,19 @@ public class SyntaxTreeGeneratorTests
         parser.compilation_unit();
 
         Assert.Equal(source, Generate(source).GetFullText());
+    }
+
+    // Without DassieParserATNSimulator, the time needed triples with each level
+    [Theory]
+    [InlineData("f a, (", ")")]
+    [InlineData("f a, [", "]")]
+    [InlineData("f a, g(", ")")]
+    public static void NestedArguments_ParseInReasonableTime(string open, string close)
+    {
+        string source = string.Concat(Enumerable.Repeat(open, 15)) + "x" + string.Concat(Enumerable.Repeat(close, 15));
+        Task<string> parse = Task.Run(() => Generate(source).GetFullText());
+
+        Assert.True(parse.Wait(TimeSpan.FromSeconds(20)), "Parsing nested arguments took too long.");
+        Assert.Equal(source, parse.Result);
     }
 }

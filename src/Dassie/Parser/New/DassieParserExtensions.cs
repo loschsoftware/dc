@@ -21,6 +21,9 @@ public partial class DassieParser
         IAntlrErrorStrategy errorHandler = ErrorHandler;
         List<IAntlrErrorListener<IToken>> listeners = [.. ErrorListeners];
 
+        if (Interpreter.GetType() == typeof(ParserATNSimulator))
+            Interpreter = new DassieParserATNSimulator(this, _ATN, decisionToDFA, sharedContextCache);
+
         Interpreter.PredictionMode = PredictionMode.SLL;
         ErrorHandler = new BailErrorStrategy();
         RemoveErrorListeners();
