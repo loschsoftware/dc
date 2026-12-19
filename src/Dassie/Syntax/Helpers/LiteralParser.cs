@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace Dassie.Syntax.Helpers;
@@ -17,13 +18,13 @@ internal static class LiteralParser
     {
         literal = literal.Replace("'", "");
 
-        if (literal.EndsWith('s'))
+        if (literal.EndsWith('s', StringComparison.OrdinalIgnoreCase))
             return float.Parse(literal[0..^1], CultureInfo.InvariantCulture);
 
-        if (literal.EndsWith('d'))
+        if (literal.EndsWith('d', StringComparison.OrdinalIgnoreCase))
             return double.Parse(literal[0..^1], CultureInfo.InvariantCulture);
 
-        if (literal.EndsWith('m'))
+        if (literal.EndsWith('m', StringComparison.OrdinalIgnoreCase))
             return decimal.Parse(literal[0..^1], CultureInfo.InvariantCulture);
 
         return double.Parse(literal, CultureInfo.InvariantCulture);
@@ -51,18 +52,24 @@ internal static class LiteralParser
         NumberStyles style = NumberStyles.Integer;
 
         if (literal.StartsWith("0x"))
+        {
             style = NumberStyles.HexNumber;
+            literal = literal[2..];
+        }
         else if (literal.StartsWith("0b"))
+        {
             style = NumberStyles.BinaryNumber;
+            literal = literal[2..];
+        }
 
         List<char> suffix = [];
 
         if (literal.Length > 1)
-            suffix.Add(literal[^2]);
+            suffix.Add(char.ToLowerInvariant(literal[^2]));
         else
             suffix.Add('\0');
 
-        suffix.Add(literal[^1]);
+        suffix.Add(char.ToLowerInvariant(literal[^1]));
 
         return (suffix[0], suffix[1]) switch
         {
