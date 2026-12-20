@@ -4,6 +4,8 @@ using System.Globalization;
 
 namespace Dassie.Syntax.Helpers;
 
+internal readonly struct EmptyCharLiteral;
+
 internal static class LiteralParser
 {
     public static object ParseBoolean(string literal)
@@ -32,6 +34,9 @@ internal static class LiteralParser
 
     public static object ParseCharacter(string literal)
     {
+        if (literal == "''")
+            return default(EmptyCharLiteral);
+
         return StringHelpers.UnescapeString(literal[1..^1])[0];
     }
 

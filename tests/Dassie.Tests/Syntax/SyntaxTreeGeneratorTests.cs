@@ -9,6 +9,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Assert = Xunit.Assert;
 
+#pragma warning disable xUnit1031
+
 namespace Dassie.Tests.Syntax;
 
 public class SyntaxTreeGeneratorTests
@@ -447,6 +449,8 @@ public class SyntaxTreeGeneratorTests
     [InlineData("(x: int { > 0 }): int { > 1 } => x")]
     [InlineData("x :? int { > 0 }")]
     [InlineData("x: int { > 0 } = 5")]
+    [InlineData("type FixedSizeArray[T, ''Length: int { > 0 }]")]
+    [InlineData("type A[''N, 'M: int,\n    ''`my size`]")]
     public static void GetFullText_PreservesDirectivesDeclarationsAndSignatures(string source)
         => Assert.Equal(source, Generate(source).GetFullText());
 
@@ -458,6 +462,29 @@ public class SyntaxTreeGeneratorTests
         var quoted = parameter with { SecondQuoteToken = new() { Text = "'", TokenKind = SyntaxKind.SingleQuoteToken } };
 
         Assert.Equal("''N: int", quoted.GetFullText());
+    }
+
+    [Fact]
+    public static void ValueGenericParameter_TwoQuotesAreSeparateTokens()
+    {
+        var type = GenerateSingle<TypeDeclarationSyntax>("type Array[T, ''Length: int]");
+        var parameter = Assert.IsType<ValueGenericParameterSyntax>(type.TypeParameters.Parameters.Nodes[1]);
+
+        Assert.Equal("'", parameter.QuoteToken.Text);
+        Assert.Equal("'", parameter.SecondQuoteToken.Text);
+        Assert.Equal("Length", parameter.Identifier.Text);
+    }
+
+    [Theory]
+    [InlineData("''")]
+    [InlineData("['', 'a']")]
+    [InlineData("f '', x")]
+    [InlineData("c == '' && x")]
+    public static void EmptyCharacterLiteral_IsStillOneToken(string source)
+    {
+        DassieLexer lexer = new(CharStreams.fromString(source));
+
+        Assert.Contains(lexer.GetAllTokens(), t => t.Type == DassieLexer.Character_Literal && t.Text == "''");
     }
 
     [Fact]
@@ -625,7 +652,6 @@ public class SyntaxTreeGeneratorTests
         Assert.Equal(source, Generate(source).GetFullText());
     }
 
-    // Without DassieParserATNSimulator, the time needed triples with each level
     [Theory]
     [InlineData("f a, (", ")")]
     [InlineData("f a, [", "]")]

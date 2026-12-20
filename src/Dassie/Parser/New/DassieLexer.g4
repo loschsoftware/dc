@@ -177,8 +177,10 @@ Integer_Literal: [0-9] ('\''* [0-9])* Integer_Suffix?;
 Hex_Integer_Literal: '0' [xX] ('\''* HexDigit)+ Integer_Suffix?;
 Binary_Integer_Literal: '0' [bB] ('\''* [01])+ Integer_Suffix?;
 Real_Literal: ([0-9] ('\''* [0-9])*)? '.' [0-9] ('\''* [0-9])* ExponentPart? [sdm]? | [0-9] ('\''* [0-9])* ([sdm] | ExponentPart [sdm]?);
-
-Character_Literal: '\'' (~[^'\r\n\u0085\u2028\u2029] | CommonCharacter)? '\'';
+Character_Literal
+	: '\'' (~[^'\r\n\u0085\u2028\u2029] | CommonCharacter) '\''
+	| '\'\'' {!this.IsFollowedByIdentifierStart()}?
+	;
 String_Literal: '"' (~[^"\r\n\u0085\u2028\u2029] | CommonCharacter)* '"';
 Verbatim_String_Literal: '^"' (~'"' | '""')* '"';
 

@@ -267,6 +267,11 @@ public abstract class DassieLexerBase : Lexer
     protected bool IsFollowedByIdentifierPart() => IsIdentifierPart(InputStream.LA(1));
 
     /// <summary>
+    /// True if an identifier starts directly after the current token.
+    /// </summary>
+    protected bool IsFollowedByIdentifierStart() => IsIdentifierStart(InputStream.LA(1));
+
+    /// <summary>
     /// True if the current token may be a named custom operator like <c>/add/</c>, as opposed to two divisions.
     /// It has to be surrounded by whitespace, but may also directly follow <c>(</c>, <c>[</c> or <c>,</c>, where no
     /// division is possible: <c>int[/IsEven/ 2]</c>, <c>(/add/) (a: int, b: int) = ...</c>.
