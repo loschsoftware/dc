@@ -256,6 +256,15 @@ internal partial record TupleTypeSyntax : TypeSyntax
     public SyntaxToken CloseParenToken { get; init; } = SyntaxToken.None;
 }
 
+internal partial record RefinedTypeSyntax : TypeSyntax
+{
+    public override SyntaxKind Kind => SyntaxKind.RefinedType;
+    public TypeSyntax Type { get; init; }
+    public SyntaxToken OpenBraceToken { get; init; } = SyntaxToken.None;
+    public PredicateSyntax Predicate { get; init; }
+    public SyntaxToken CloseBraceToken { get; init; } = SyntaxToken.None;
+}
+
 internal abstract record TypeMemberSyntax : SyntaxNode;
 
 internal partial record NamedTypeMemberSyntax : TypeMemberSyntax
@@ -1109,6 +1118,12 @@ internal partial record CustomOperatorPredicateSyntax : PredicateSyntax
 {
     public override SyntaxKind Kind => SyntaxKind.CustomOperatorPredicate;
     public SyntaxToken OperatorToken { get; init; } = SyntaxToken.None;
+    public ExpressionSyntax Expression { get; init; }
+}
+
+internal partial record ExpressionPredicateSyntax : PredicateSyntax
+{
+    public override SyntaxKind Kind => SyntaxKind.ExpressionPredicate;
     public ExpressionSyntax Expression { get; init; }
 }
 

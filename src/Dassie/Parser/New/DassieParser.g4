@@ -343,8 +343,8 @@ boolean_atom
 
 string_atom
     : (String_Literal | Verbatim_String_Literal)
-      ( String_Processor_Colon type_name
-      | {this.IsStringProcessor()}? String_Colon type_name
+      ( String_Processor_Colon unrefined_type_name
+      | {this.IsStringProcessor()}? String_Colon unrefined_type_name
       )?
     ;
 
@@ -447,7 +447,7 @@ function_pointer_parameter_list
 // Attribute arguments are simple expressions, because '>' would otherwise be ambiguous ('<A x > y> z').
 // '<A(1, 2)>' passes one tuple argument, like a glued call.
 attribute
-    : Less_Than ((Identifier | Module) Colon)? type_name (call_arguments | attribute_argument (Comma attribute_argument)*)? Greater_Than
+    : Less_Than ((Identifier | Module) Colon)? unrefined_type_name (call_arguments | attribute_argument (Comma attribute_argument)*)? Greater_Than
     ;
 
 attribute_argument
@@ -464,10 +464,18 @@ special_symbol
 // =====================================================================================================================
 
 type_name
+    : unrefined_type_name type_refinement?
+    ;
+
+unrefined_type_name
     : identifier_atom
     | Open_Paren union_or_tuple_type_member (Bar union_or_tuple_type_member)+ Close_Paren
     | Open_Paren union_or_tuple_type_member (Comma union_or_tuple_type_member)+ Close_Paren
-    | type_name generic_arg_list
+    | unrefined_type_name generic_arg_list
+    ;
+
+type_refinement
+    : Open_Brace (operator_expression | predicate) Semicolon Close_Brace
     ;
 
 union_or_tuple_type_member
@@ -478,9 +486,11 @@ generic_arg_list
     : Open_Bracket generic_argument (Comma generic_argument)* Close_Bracket
     ;
 
+// 'a[f { x }]' is an index, 'List[int { > 0 }]' a type argument
 generic_argument
-    : type_name
+    : unrefined_type_name
     | operator_expression
+    | unrefined_type_name type_refinement
     | predicate
     ;
 

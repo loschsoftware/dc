@@ -150,6 +150,7 @@ public partial class DassieParser
             or Match_blockContext
             or Generic_arg_listContext
             or Special_symbolContext
+            or Type_refinementContext
             or Parenthesized_parameter_listContext
             or Assignment_targetContext
             or AttributeContext => (ExpressionPosition?)ExpressionPosition.Other,

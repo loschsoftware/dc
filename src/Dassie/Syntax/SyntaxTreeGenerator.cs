@@ -361,7 +361,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             GreaterThanToken = Token(SyntaxKind.GreaterThanToken, context.Greater_Than()),
             TargetColonToken = Token(SyntaxKind.ColonToken, context.Colon()),
             TargetToken = targetToken,
-            Type = (TypeSyntax)Visit(context.type_name()),
+            Type = (TypeSyntax)Visit(context.unrefined_type_name()),
             Arguments = argList
         };
     }
@@ -848,11 +848,11 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
     public override SyntaxNode VisitGeneric_argument([NotNull] DassieParser.Generic_argumentContext context)
     {
-        if (context.type_name() is DassieParser.Type_nameContext typeName)
+        if (context.unrefined_type_name() is DassieParser.Unrefined_type_nameContext typeName)
         {
             return new TypeGenericArgumentSyntax()
             {
-                Type = (TypeSyntax)Visit(typeName)
+                Type = RefinedType(typeName, context.type_refinement())
             };
         }
 
@@ -1612,7 +1612,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
             Value = value
         };
 
-        if (context.type_name() is not DassieParser.Type_nameContext typeName)
+        if (context.unrefined_type_name() is not DassieParser.Unrefined_type_nameContext typeName)
             return literal;
 
         return new ProcessedStringExpressionSyntax()
@@ -1807,6 +1807,36 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
     }
 
     public override SyntaxNode VisitType_name([NotNull] DassieParser.Type_nameContext context)
+        => RefinedType(context.unrefined_type_name(), context.type_refinement());
+
+    private TypeSyntax RefinedType(DassieParser.Unrefined_type_nameContext typeName, DassieParser.Type_refinementContext refinement)
+    {
+        TypeSyntax type = (TypeSyntax)Visit(typeName);
+
+        if (refinement == null)
+            return type;
+
+        return new RefinedTypeSyntax()
+        {
+            Type = type,
+            OpenBraceToken = Token(SyntaxKind.OpenBraceToken, refinement.Open_Brace()),
+            Predicate = (PredicateSyntax)Visit(refinement),
+            CloseBraceToken = Token(SyntaxKind.CloseBraceToken, refinement.Close_Brace())
+        };
+    }
+
+    public override SyntaxNode VisitType_refinement([NotNull] DassieParser.Type_refinementContext context)
+    {
+        if (context.predicate() is DassieParser.PredicateContext predicate)
+            return Visit(predicate);
+
+        return new ExpressionPredicateSyntax()
+        {
+            Expression = (ExpressionSyntax)Visit(context.operator_expression())
+        };
+    }
+
+    public override SyntaxNode VisitUnrefined_type_name([NotNull] DassieParser.Unrefined_type_nameContext context)
     {
         if (context.identifier_atom() != null)
         {
@@ -1849,7 +1879,7 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new GenericTypeSyntax()
         {
-            Type = (TypeSyntax)Visit(context.type_name()),
+            Type = (TypeSyntax)Visit(context.unrefined_type_name()),
             Arguments = (GenericArgumentListSyntax)Visit(context.generic_arg_list())
         };
     }

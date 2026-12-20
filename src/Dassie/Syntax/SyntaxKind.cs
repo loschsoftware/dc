@@ -19,6 +19,7 @@ internal enum SyntaxKind
     GenericType,
     UnionType,
     TupleType,
+    RefinedType,
     NamedTypeMember,
 
     GenericArgumentList,
@@ -124,6 +125,7 @@ internal enum SyntaxKind
     RelationalPredicate,
     UnaryPredicate,
     CustomOperatorPredicate,
+    ExpressionPredicate,
 
     ExpressionPattern,
     DiscardPattern,

@@ -437,6 +437,16 @@ public class SyntaxTreeGeneratorTests
     [InlineData("identity x = x")]
     [InlineData("extern \"test\" as T = {\n    A ()\n    B (): int\n    C (x: int)\n    D (x: int): int\n}")]
     [InlineData("extern \"test\" as T = {\r\n\tE(x: int)\r\n\tF(x: int): int\r\n}")]
+    [InlineData("type Matrix[T, 'Rows: int { > 0 }, 'Columns: int { > 0 }]")]
+    [InlineData("type NonZero[T, 'Value: INumber[T] { Value > 0 }] = {}")]
+    [InlineData("static Divide (a: int, b: int { b != 0 }) = a / b")]
+    [InlineData("f (x: int { > 0 && <= 10 }, y: int): int { >= 0 } = x")]
+    [InlineData("type Digit = int {\n    >= 0 && <= 9 # inclusive\n}")]
+    [InlineData("type Even = List[int { IsEven! }]")]
+    [InlineData("type Pair = (int { > 0 }, string { Length > 0; })")]
+    [InlineData("(x: int { > 0 }): int { > 1 } => x")]
+    [InlineData("x :? int { > 0 }")]
+    [InlineData("x: int { > 0 } = 5")]
     public static void GetFullText_PreservesDirectivesDeclarationsAndSignatures(string source)
         => Assert.Equal(source, Generate(source).GetFullText());
 
@@ -491,6 +501,34 @@ public class SyntaxTreeGeneratorTests
         Assert.Equal(new TextSpan(lambda.Span.Start, 0), pointer.Parameters.Span);
         Assert.Equal(hasReturnType, lambda.ReturnType != null);
         Assert.Equal(new TextSpan(0, source.Length), pointer.Span);
+    }
+
+    [Theory]
+    [InlineData("type T = int { > 0 }", typeof(RelationalPredicateSyntax), "> 0")]
+    [InlineData("type T = int { > 0 && < 10 }", typeof(BinaryPredicateSyntax), "> 0 && < 10")]
+    [InlineData("type T = int { IsEven! }", typeof(NamePredicateSyntax), "IsEven!")]
+    [InlineData("type T = int { /IsMultipleOf/ 2 }", typeof(RelationalPredicateSyntax), "/IsMultipleOf/ 2")]
+    [InlineData("type T = int { x > 0 && y }", typeof(ExpressionPredicateSyntax), "x > 0 && y")]
+    public static void RefinedType_HasPredicateOrCondition(string source, Type predicateType, string predicate)
+    {
+        var body = Assert.IsType<AliasTypeBodySyntax>(GenerateSingle<TypeDeclarationSyntax>(source).Body);
+        var refined = Assert.IsType<RefinedTypeSyntax>(body.Type);
+
+        Assert.Equal("int", refined.Type.GetFullText().Trim());
+        Assert.IsType(predicateType, refined.Predicate);
+        Assert.Equal(predicate, refined.Predicate.GetFullText().Trim());
+        Assert.Equal("int { " + predicate + " }", refined.GetFullText().Trim());
+    }
+
+    [Theory]
+    [InlineData("\"a\": utf8 { x }")]
+    [InlineData("\"a\":utf8 { x }")]
+    public static void BraceAfterStringProcessor_StartsArgument(string source)
+    {
+        var call = GenerateSingle<InvocationExpressionSyntax>(source);
+
+        Assert.IsType<ProcessedStringExpressionSyntax>(call.Callee);
+        Assert.Equal("{ x }", call.Arguments.GetFullText().Trim());
     }
 
     [Fact]
@@ -570,6 +608,10 @@ public class SyntaxTreeGeneratorTests
     [InlineData("? $x = {? a = T = b: c = d} = e")]
     [InlineData("? a = !? b = f 1, c !: d = e")]
     [InlineData("? a = $try = \"x\": utf8 $catch = y : b = c")]
+    [InlineData("type Matrix[T, 'Rows: int { > 0 }, 'Columns: int { > 0 }]")]
+    [InlineData("func (x: int { > 0 }): int { > 0 } => x")]
+    [InlineData("? x :? int { > 0 } = y : z :? int { < 0 } = w")]
+    [InlineData("a[f { x }, List[int { > 0 }]]")]
     public static void ValidSource_ParsesWithoutFullContextPrediction(string source)
     {
         DassieParser parser = new(new CommonTokenStream(new DassieLexer(CharStreams.fromString(source))))
