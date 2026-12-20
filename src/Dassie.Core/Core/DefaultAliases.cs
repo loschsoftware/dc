@@ -12,7 +12,7 @@ namespace Dassie.Core;
 public class Vector<T> { }
 
 /// <summary>
-/// Defines '<c>Array[T, 'D: int]</c>' as an alias for a multi-dimensional array of type <typeparamref name="T"/>.
+/// Defines '<c>Array[T, ''D: int]</c>' as an alias for a multi-dimensional array of type <typeparamref name="T"/>.
 /// </summary>
 /// <typeparam name="T"></typeparam>
 /// <typeparam name="D"></typeparam>
