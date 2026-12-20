@@ -626,8 +626,8 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
         {
             ExternKeyword = Token(SyntaxKind.ExternKeyword, context.Extern()),
             StringLiteral = Literal(SyntaxKind.StringLiteralToken, context.String_Literal(), stringValue),
-            AsToken = Identifier(context.Identifier()?[0]),
-            TypeName = Identifier(context.Identifier()?[1]),
+            AsToken = Identifier(context.Identifier(0)),
+            TypeName = Identifier(context.Identifier(1)),
             EqualsToken = Token(SyntaxKind.EqualsToken, context.Equals()),
             OpenBraceToken = Token(SyntaxKind.OpenBraceToken, context.Open_Brace()),
             CloseBraceToken = Token(SyntaxKind.CloseBraceToken, context.Close_Brace()),
@@ -2375,7 +2375,9 @@ internal class SyntaxTreeGenerator(BufferedTokenStream tokens) : DassieParserBas
 
         return new OperatorDeclarationSyntax()
         {
+            OpenParenToken = Token(SyntaxKind.OpenParenToken, context.Open_Paren()),
             OperatorToken = Token(SyntaxKind.CustomOperatorToken, context.Custom_Operator()),
+            CloseParenToken = Token(SyntaxKind.CloseParenToken, context.Close_Paren()),
             Parameters = paramList,
             ColonToken = colonToken,
             ReturnType = retType,

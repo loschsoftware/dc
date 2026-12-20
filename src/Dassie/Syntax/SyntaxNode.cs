@@ -409,7 +409,9 @@ internal partial record LocalFunctionDeclarationSyntax : DeclarationSyntax
 internal partial record OperatorDeclarationSyntax : MemberDeclarationSyntax
 {
     public override SyntaxKind Kind => SyntaxKind.OperatorDeclaration;
+    public SyntaxToken OpenParenToken { get; init; } = SyntaxToken.None;
     public SyntaxToken OperatorToken { get; init; } = SyntaxToken.None;
+    public SyntaxToken CloseParenToken { get; init; } = SyntaxToken.None;
     public ParameterListSyntax Parameters { get; init; }
     public SyntaxToken ColonToken { get; init; }
     public TypeSyntax ReturnType { get; init; }
