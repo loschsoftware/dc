@@ -278,21 +278,29 @@ internal class DbgCommand : CompilerCommand
             return -1;
         }
 
-        if (!File.Exists(args[0]))
-        {
-            LogOut.WriteLine(StringHelper.DbgCommand_FileDoesNotExist);
-            return -1;
-        }
-
         bool hasParserArg = args.Any(a => a.StartsWith("--parser:"));
         bool useOldParser = hasParserArg && ((string[])["old", "legacy", "v2"]).Contains(args.First(a => a.StartsWith("--parser:")).Split(':')[1]);
 
-        string text = File.ReadAllText(args[0]);
+        string text;
+
+        if (args.Contains("-c") && args.Length > args.IndexOf("-c") + 1)
+            text = string.Join(" ", args[(args.IndexOf("-c") + 1)..]);
+        else
+        {
+            if (!File.Exists(args[0]))
+            {
+                LogOut.WriteLine(StringHelper.DbgCommand_FileDoesNotExist);
+                return -1;
+            }
+
+            text = File.ReadAllText(args[0]);
+        }
+
         (CommonTokenStream stream, Lexer lexer, dynamic parser) = GetParser(text, useOldParser);
 
         if (kind == TreeKind.ParseTree)
         {
-            if (args.Contains("-c") || args.Contains("--compressed"))
+            if (args.Contains("-s") || args.Contains("--string"))
                 LogOut.WriteLine(parser.ParseCompilationUnit().ToStringTree(parser));
             else if (args.Contains("-m") || args.Contains("--mermaid"))
                 LogOut.WriteLine(TreePrinter.PrintMermaid(parser.ParseCompilationUnit(), lexer, parser));
@@ -394,7 +402,13 @@ internal class DbgCommand : CompilerCommand
 
     private static int SerializeTree(string[] args)
     {
-        Document document = Document.FromFile(args[0]);
+        Document document;
+
+        if (args[0] == "-c" && args[1..] is { } codeArgs)
+            document = new("InlineSourceText", string.Join(" ", codeArgs), DocumentKind.SourceText);
+        else
+            document = Document.FromFile(args[0]);
+
         SourceText text = SourceText.FromDocument(document);
         SyntaxTree tree = SyntaxTree.Parse(text);
         Console.WriteLine(tree.GetFullText());
