@@ -20,7 +20,7 @@ public class Vector<T> { }
 public class Array<T, D> { }
 
 /// <summary>
-/// Defines '<c>Buffer[T, 'L: int]</c>' as an alias for a single-dimensional, fixed-length array of type <typeparamref name="T"/>.
+/// Defines '<c>Buffer[T, ''L: int]</c>' as an alias for a single-dimensional, fixed-length array of type <typeparamref name="T"/>.
 /// </summary>
 /// <typeparam name="T"></typeparam>
 /// <typeparam name="L"></typeparam>
