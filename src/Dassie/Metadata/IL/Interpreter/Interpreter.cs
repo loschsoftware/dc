@@ -89,10 +89,13 @@ internal partial class Interpreter
 
     private void Execute(Instruction inst)
     {
-        PrintDebug($"""
+        if (_debug)
+        {
+            PrintDebug($"""
             Executing instruction '{inst}'.
             Stack contents before execution:{string.Join("", _stack.Take(_sp + 1).Select(s => $"{Environment.NewLine}  - {s}"))}
             """);
+        }
 
         switch (inst.OpCode)
         {
@@ -359,6 +362,7 @@ internal partial class Interpreter
                 throw new InvalidProgramException($"Unsupported opcode '{inst.OpCode}'");
         }
 
-        PrintDebug($"Stack contents after execution:{string.Join("", _stack.Take(_sp + 1).Select(s => $"{Environment.NewLine}  - {s}"))}");
+        if (_debug)
+            PrintDebug($"Stack contents after execution:{string.Join("", _stack.Take(_sp + 1).Select(s => $"{Environment.NewLine}  - {s}"))}");
     }
 }

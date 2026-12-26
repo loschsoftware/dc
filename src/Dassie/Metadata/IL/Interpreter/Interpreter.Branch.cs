@@ -88,6 +88,7 @@ internal partial class Interpreter
         // TODO: Handle unordered
         Ceq();
         LdcI4(0);
+        Ceq();
         Brtrue(offset);
     }
 }
