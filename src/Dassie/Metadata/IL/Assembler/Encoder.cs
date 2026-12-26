@@ -10,32 +10,81 @@ namespace Dassie.Metadata.IL.Assembler;
 
 internal static class Encoder
 {
+    private static class Parser
+    {
+        public record ParsedInstruction(string Label, string OpCode, string Operand);
+
+        public static List<ParsedInstruction> Parse(string code)
+        {
+            List<ParsedInstruction> instructions = [];
+
+            string label = null;
+            foreach (string line in code.Split('\n').Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()))
+            {
+                if (line.EndsWith(':'))
+                {
+                    label = line[..^1];
+                    continue;
+                }
+
+                int operandStart = 1;
+                string[] parts = line.Split(' ');
+                string opCode = parts[0];
+                if (opCode.EndsWith(':'))
+                {
+                    label = parts[0][..^1];
+                    opCode = parts[1];
+                    operandStart = 2;
+                }
+
+                opCode = opCode.Replace('.', '_');
+                string operand = null;
+                if (parts.Length > operandStart)
+                    operand = string.Join(' ', parts[operandStart..]);
+
+                instructions.Add(new(label, opCode, operand));
+                label = null;
+            }
+
+            return instructions;
+        }
+    }
+
     public static byte[] Compile(string code) => Encode(Parse(code));
 
-    private static List<Instruction> Parse(string code)
+    public static List<Instruction> Parse(string code)
     {
-        List<Instruction> instructions = [];
+        List<Parser.ParsedInstruction> parsedInstructions = Parser.Parse(code);
+        Dictionary<Parser.ParsedInstruction, (ILOpCode OpCode, int Start, int End)> offsets = [with(ReferenceEqualityComparer.Instance)];
+
         int offset = 0;
-
-        foreach ((string opCodeStr, string operandStr) in code.Split('\n').Where(s => !string.IsNullOrWhiteSpace(s)).Select(l =>
+        foreach (Parser.ParsedInstruction inst in parsedInstructions)
         {
-            l = l.Trim();
-            string[] parts = l.Split(' ');
-            string opCode = parts[0].Replace('.', '_');
+            int start = offset;
 
-            if (parts.Length <= 1)
-                return (opCode, null);
+            ILOpCode opCode = Enum.Parse<ILOpCode>(inst.OpCode, true);
+            offset += Decoder.GetOperandLength(Decoder._opCodeMap[opCode].OperandType) + 1; // + 1 for opcode
+            if (((ushort)opCode >> 8) == 0xFE)
+                offset++;
 
-            return (opCode, string.Join(' ', parts[1..]));
-        }))
+            offsets.Add(inst, (opCode, start, offset));
+        }
+
+        List<Instruction> instructions = [];
+        foreach (Parser.ParsedInstruction inst in parsedInstructions)
         {
-            ILOpCode opCode = Enum.Parse<ILOpCode>(opCodeStr, true);
+            (ILOpCode opcode, int start, int end) = offsets[inst];
 
             ulong operand = 0;
-            if (!string.IsNullOrEmpty(operandStr))
-                operand = (ulong)Convert.ToInt64(LiteralParser.ParseInteger(operandStr)); // TODO: Support other operand kinds
+            if (inst.Operand is { Length: > 0 } operandStr)
+            {
+                if (offsets.Any(o => o.Key.Label == operandStr))
+                    operand = unchecked((ulong)offsets[offsets.First(o => o.Key.Label == operandStr).Key].Start) - (ulong)end;
+                else
+                    operand = (ulong)Convert.ToInt64(LiteralParser.ParseInteger(operandStr)); // TODO: Support other operand kinds
+            }
 
-            instructions.Add(new(offset, opCode, operand));
+            instructions.Add(new(start, opcode, operand));
         }
 
         return instructions;

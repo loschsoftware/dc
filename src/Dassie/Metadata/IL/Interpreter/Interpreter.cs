@@ -10,10 +10,14 @@ internal partial class Interpreter
 {
     private readonly bool _debug;
 
+    private bool _mustReturnValue;
     private readonly Instruction[] _instructions;
-    private int _ip = -1;
+    private int _ip = 0;
     private readonly StackValue[] _stack;
     private int _sp = -1;
+
+    private bool _ret;
+    private StackValue? _retValue = null;
 
     public Interpreter(Method method)
     {
@@ -21,6 +25,7 @@ internal partial class Interpreter
 
         _instructions = method.Body.Instructions;
         _stack = new StackValue[method.MaxStack];
+        _mustReturnValue = method.ReturnType != typeof(void);
     }
 
     private void PrintDebug(string message)
@@ -31,24 +36,26 @@ internal partial class Interpreter
         EmitBuildLogMessage($"[Interpreter] {message}", 1);
     }
     
-    public StackValue Execute()
+    public StackValue? Execute()
     {
         try
         {
-            bool exit = false;
-            while (!exit)
+            while (true)
             {
-                if (++_ip >= _instructions.Length)
+                if (_ip < 0 || _ip >= _instructions.Length)
                     break;
 
-                Instruction current = _instructions[_ip];
+                Instruction current = _instructions[_ip++];
                 Execute(current);
+
+                if (_ret)
+                    break;
             }
 
-            if (CanPeek())
-                return Peek();
+            if (!_ret)
+                throw new InvalidProgramException($"'ret' instruction expected");
 
-            return StackValue.Null;
+            return _retValue;
         }
         catch (InvalidProgramException ipex)
         {
@@ -243,6 +250,87 @@ internal partial class Interpreter
                 Clt_Un();
                 break;
 
+            // Branching
+
+            case ILOpCode.Br:
+                Br((int)inst.Operand);
+                break;
+            case ILOpCode.Br_s:
+                Br((sbyte)inst.Operand);
+                break;
+            case ILOpCode.Brtrue:
+                Brtrue((int)inst.Operand);
+                break;
+            case ILOpCode.Brtrue_s:
+                Brtrue((sbyte)inst.Operand);
+                break;
+            case ILOpCode.Brfalse:
+                Brfalse((int)inst.Operand);
+                break;
+            case ILOpCode.Brfalse_s:
+                Brfalse((sbyte)inst.Operand);
+                break;
+            case ILOpCode.Beq:
+                Beq((int)inst.Operand);
+                break;
+            case ILOpCode.Beq_s:
+                Beq((sbyte)inst.Operand);
+                break;
+            case ILOpCode.Bge:
+                Bge((int)inst.Operand, false);
+                break;
+            case ILOpCode.Bge_s:
+                Bge((sbyte)inst.Operand, false);
+                break;
+            case ILOpCode.Bge_un:
+                Bge((int)inst.Operand, true);
+                break;
+            case ILOpCode.Bge_un_s:
+                Bge((sbyte)inst.Operand, true);
+                break;
+            case ILOpCode.Bgt:
+                Bgt((int)inst.Operand, false);
+                break;
+            case ILOpCode.Bgt_s:
+                Bgt((sbyte)inst.Operand, false);
+                break;
+            case ILOpCode.Bgt_un:
+                Bgt((int)inst.Operand, true);
+                break;
+            case ILOpCode.Bgt_un_s:
+                Bgt((sbyte)inst.Operand, true);
+                break;
+            case ILOpCode.Ble:
+                Ble((int)inst.Operand, false);
+                break;
+            case ILOpCode.Ble_s:
+                Ble((sbyte)inst.Operand, false);
+                break;
+            case ILOpCode.Ble_un:
+                Ble((int)inst.Operand, true);
+                break;
+            case ILOpCode.Ble_un_s:
+                Ble((sbyte)inst.Operand, true);
+                break;
+            case ILOpCode.Blt:
+                Blt((int)inst.Operand, false);
+                break;
+            case ILOpCode.Blt_s:
+                Blt((sbyte)inst.Operand, false);
+                break;
+            case ILOpCode.Blt_un:
+                Blt((int)inst.Operand, true);
+                break;
+            case ILOpCode.Blt_un_s:
+                Blt((sbyte)inst.Operand, true);
+                break;
+            case ILOpCode.Bne_un:
+                Bne_un((int)inst.Operand);
+                break;
+            case ILOpCode.Bne_un_s:
+                Bne_un((sbyte)inst.Operand);
+                break;
+
             // Misc
 
             case ILOpCode.Nop:
@@ -262,6 +350,9 @@ internal partial class Interpreter
                 break;
             case ILOpCode.Ldstr:
                 Ldstr(inst.Operand);
+                break;
+            case ILOpCode.Ret:
+                Ret();
                 break;
 
             default:

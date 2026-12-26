@@ -33,10 +33,10 @@ internal partial class Interpreter
         _ => throw new InvalidProgramException($"Invalid stack kinds '{a}' and '{b}' for shift operation")
     };
 
-    private void Add(StackValue a, StackValue b, bool ovf, bool unsigned)
+    private void Add(StackValue a, StackValue b, bool ovf, bool unordered)
     {
         ILOpCode opCode = ILOpCode.Add;
-        if (ovf && unsigned)
+        if (ovf && unordered)
             opCode = ILOpCode.Add_ovf_un;
         else if (ovf)
             opCode = ILOpCode.Add_ovf;
@@ -46,7 +46,7 @@ internal partial class Interpreter
         if (a.Kind == StackKind.F && b.Kind == StackKind.F)
             result = BitConverter.DoubleToUInt64Bits(a.AsDouble() + b.AsDouble());
         else
-            result = a.Value + b.Value; // TODO: Respect ovf and unsigned
+            result = a.Value + b.Value; // TODO: Respect ovf and unordered
 
         StackKind kind = GetBinaryNumericOperationStackKind(a.Kind, b.Kind, opCode);
         Push(new(kind, result));
@@ -73,10 +73,10 @@ internal partial class Interpreter
         Add(a, b, true, true);
     }
 
-    private void Sub(StackValue a, StackValue b, bool ovf, bool unsigned)
+    private void Sub(StackValue a, StackValue b, bool ovf, bool unordered)
     {
         ILOpCode opCode = ILOpCode.Sub;
-        if (ovf && unsigned)
+        if (ovf && unordered)
             opCode = ILOpCode.Sub_ovf_un;
         else if (ovf)
             opCode = ILOpCode.Sub_ovf;
@@ -86,7 +86,7 @@ internal partial class Interpreter
         if (a.Kind == StackKind.F && b.Kind == StackKind.F)
             result = BitConverter.DoubleToUInt64Bits(a.AsDouble() - b.AsDouble());
         else
-            result = a.Value - b.Value; // TODO: Respect ovf and unsigned
+            result = a.Value - b.Value; // TODO: Respect ovf and unordered
 
         StackKind kind = GetBinaryNumericOperationStackKind(a.Kind, b.Kind, opCode);
         Push(new(kind, result));
@@ -113,10 +113,10 @@ internal partial class Interpreter
         Sub(a, b, true, true);
     }
 
-    private void Mul(StackValue a, StackValue b, bool ovf, bool unsigned)
+    private void Mul(StackValue a, StackValue b, bool ovf, bool unordered)
     {
         ILOpCode opCode = ILOpCode.Mul;
-        if (ovf && unsigned)
+        if (ovf && unordered)
             opCode = ILOpCode.Mul_ovf_un;
         else if (ovf)
             opCode = ILOpCode.Mul_ovf;
@@ -126,7 +126,7 @@ internal partial class Interpreter
         if (a.Kind == StackKind.F && b.Kind == StackKind.F)
             result = BitConverter.DoubleToUInt64Bits(a.AsDouble() * b.AsDouble());
         else
-            result = a.Value * b.Value; // TODO: Respect ovf and unsigned
+            result = a.Value * b.Value; // TODO: Respect ovf and unordered
 
         StackKind kind = GetBinaryNumericOperationStackKind(a.Kind, b.Kind, opCode);
         Push(new(kind, result));
@@ -153,10 +153,10 @@ internal partial class Interpreter
         Mul(a, b, true, true);
     }
 
-    private void Div(StackValue a, StackValue b, bool unsigned)
+    private void Div(StackValue a, StackValue b, bool unordered)
     {
         ILOpCode opCode = ILOpCode.Div;
-        if (unsigned)
+        if (unordered)
             opCode = ILOpCode.Div_un;
 
         ulong result;
@@ -164,7 +164,7 @@ internal partial class Interpreter
         if (a.Kind == StackKind.F && b.Kind == StackKind.F)
             result = BitConverter.DoubleToUInt64Bits(a.AsDouble() / b.AsDouble());
         else
-            result = a.Value / b.Value; // TODO: Respect unsigned
+            result = a.Value / b.Value; // TODO: Respect unordered
 
         StackKind kind = GetBinaryNumericOperationStackKind(a.Kind, b.Kind, opCode);
         Push(new(kind, result));
@@ -184,10 +184,10 @@ internal partial class Interpreter
         Div(a, b, true);
     }
 
-    private void Rem(StackValue a, StackValue b, bool unsigned)
+    private void Rem(StackValue a, StackValue b, bool unordered)
     {
         ILOpCode opCode = ILOpCode.Rem;
-        if (unsigned)
+        if (unordered)
             opCode = ILOpCode.Rem_un;
 
         ulong result;
@@ -195,7 +195,7 @@ internal partial class Interpreter
         if (a.Kind == StackKind.F && b.Kind == StackKind.F)
             result = BitConverter.DoubleToUInt64Bits(a.AsDouble() % b.AsDouble());
         else
-            result = a.Value % b.Value; // TODO: Respect unsigned
+            result = a.Value % b.Value; // TODO: Handle unordered
 
         StackKind kind = GetBinaryNumericOperationStackKind(a.Kind, b.Kind, opCode);
         Push(new(kind, result));

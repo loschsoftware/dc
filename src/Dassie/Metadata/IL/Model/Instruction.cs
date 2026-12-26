@@ -1,8 +1,10 @@
-﻿using System.Reflection.Metadata;
+﻿using System;
+using System.Reflection.Metadata;
 
 namespace Dassie.Metadata.IL.Model;
 
 internal record Method(
+    Type ReturnType,
     MethodBody Body,
     int MaxStack);
 

@@ -1,5 +1,6 @@
 ﻿using Dassie.Metadata.IL.Model;
 using System;
+using System.Reflection.Metadata;
 
 namespace Dassie.Metadata.IL.Interpreter;
 
@@ -13,6 +14,21 @@ internal partial class Interpreter
         (StackKind.NativeInt, StackKind.Int32) => StackKind.NativeInt,
         (StackKind.NativeInt, StackKind.NativeInt) => StackKind.NativeInt,
         _ => throw new InvalidProgramException($"Invalid stack kinds '{a}' and '{b}' for integer operation")
+    };
+
+    private static bool VerifyBinaryComparisonOrBranch(StackKind a, StackKind b, ILOpCode opCode) => (a, b) switch
+    {
+        (StackKind.Int32, StackKind.Int32) => true,
+        (StackKind.Int32, StackKind.NativeInt) => true,
+        (StackKind.Int64, StackKind.Int64) => true,
+        (StackKind.NativeInt, StackKind.Int32) => true,
+        (StackKind.NativeInt, StackKind.NativeInt) => true,
+        (StackKind.F, StackKind.F) => true,
+        (StackKind.NativeInt, StackKind.ByRef) when opCode is ILOpCode.Beq or ILOpCode.Beq_s or ILOpCode.Bne_un or ILOpCode.Bne_un_s or ILOpCode.Ceq => true,
+        (StackKind.ByRef, StackKind.NativeInt) when opCode is ILOpCode.Beq or ILOpCode.Beq_s or ILOpCode.Bne_un or ILOpCode.Bne_un_s or ILOpCode.Ceq => true,
+        (StackKind.ByRef, StackKind.ByRef) => true,
+        (StackKind.O, StackKind.O) when opCode is ILOpCode.Beq or ILOpCode.Beq_s or ILOpCode.Bne_un or ILOpCode.Bne_un_s or ILOpCode.Ceq => true,
+        _ => throw new InvalidProgramException($"Invalid stack kinds '{a}' and '{b}' for binary comparison or branch")
     };
 
     private void And()
@@ -50,23 +66,26 @@ internal partial class Interpreter
 
     private void Ceq()
     {
-        ulong b = Pop().Value;
-        ulong a = Pop().Value;
+        StackValue b = Pop();
+        StackValue a = Pop();
+        VerifyBinaryComparisonOrBranch(a.Kind, b.Kind, ILOpCode.Ceq);
 
-        Push(new(StackKind.Int32, a == b ? 1ul : 0ul));
+        Push(new(StackKind.Int32, a.Value == b.Value ? 1ul : 0ul));
     }
 
     private void Cgt()
     {
-        ulong b = Pop().Value;
-        ulong a = Pop().Value;
+        StackValue b = Pop();
+        StackValue a = Pop();
+        VerifyBinaryComparisonOrBranch(a.Kind, b.Kind, ILOpCode.Cgt);
 
-        Push(new(StackKind.Int32, a > b ? 1ul : 0ul));
+        // TODO: Handle signed values correctly
+        Push(new(StackKind.Int32, a.Value > b.Value ? 1ul : 0ul));
     }
 
     private void Cgt_Un()
     {
-        // TODO: Handle unsigned
+        // TODO: Handle unordered
         Cgt();
     }
 
@@ -84,15 +103,17 @@ internal partial class Interpreter
 
     private void Clt()
     {
-        ulong b = Pop().Value;
-        ulong a = Pop().Value;
+        StackValue b = Pop();
+        StackValue a = Pop();
+        VerifyBinaryComparisonOrBranch(a.Kind, b.Kind, ILOpCode.Cgt);
 
-        Push(new(StackKind.Int32, a < b ? 1ul : 0ul));
+        // TODO: Handle signed values correctly
+        Push(new(StackKind.Int32, a.Value < b.Value ? 1ul : 0ul));
     }
 
     private void Clt_Un()
     {
-        // TODO: Handle unsigned
+        // TODO: Handle unordered
         Clt();
     }
 }
