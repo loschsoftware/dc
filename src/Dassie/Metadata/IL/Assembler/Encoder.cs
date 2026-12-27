@@ -1,6 +1,5 @@
 ﻿using Dassie.Metadata.IL.Interpreter;
 using Dassie.Metadata.IL.Model;
-using Dassie.Syntax.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Globalization;

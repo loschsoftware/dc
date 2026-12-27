@@ -45,4 +45,9 @@ internal partial class Interpreter
         if (_sp > -1)
             throw new InvalidProgramException($"Stack must be empty apart from return value");
     }
+
+    private void Switch(int index)
+    {
+        throw new NotImplementedException("switch instruction is not implemented");
+    }
 }

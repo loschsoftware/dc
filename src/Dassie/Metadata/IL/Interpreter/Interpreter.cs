@@ -1,7 +1,6 @@
 ﻿using Dassie.Cli;
 using Dassie.Metadata.IL.Model;
 using System;
-using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Reflection.Metadata;
 
@@ -12,6 +11,7 @@ internal partial class Interpreter
     private readonly bool _debug;
 
     private bool _mustReturnValue;
+    private readonly byte[] _jumpTableData;
     private readonly Instruction[] _instructions;
     private int _ip = 0;
     private readonly StackValue[] _stack;
@@ -24,6 +24,7 @@ internal partial class Interpreter
     {
         _debug = EnvironmentVariableHelpers.GetBoolEnvVar("INTERP_DEBUG");
 
+        _jumpTableData = method.Body.JumpTableData;
         _instructions = method.Body.Instructions;
         _stack = new StackValue[method.MaxStack];
         _mustReturnValue = method.ReturnType != typeof(void);
@@ -461,6 +462,9 @@ internal partial class Interpreter
                 break;
             case ILOpCode.Ret:
                 Ret();
+                break;
+            case ILOpCode.Switch:
+                Switch((int)inst.Operand);
                 break;
 
             default:
