@@ -30,6 +30,26 @@ public class InterpreterTests
         return data;
     }
 
+    private static object ConvertUnchecked(ulong value, Type type)
+    {
+        unchecked
+        {
+            return Type.GetTypeCode(type) switch
+            {
+                TypeCode.Byte => (byte)value,
+                TypeCode.SByte => (sbyte)value,
+                TypeCode.Int16 => (short)value,
+                TypeCode.UInt16 => (ushort)value,
+                TypeCode.Int32 => (int)value,
+                TypeCode.UInt32 => (uint)value,
+                TypeCode.Int64 => (long)value,
+                TypeCode.UInt64 => value,
+                TypeCode.Double => (object)BitConverter.UInt64BitsToDouble(value),
+                _ => throw new NotSupportedException()
+            };
+        }
+    }
+
     private static void RunCompare(Type returnType, byte[] code, int maxStack)
     {
         DynamicMethod method = new("Test", returnType, null);
@@ -42,12 +62,12 @@ public class InterpreterTests
         I.Interpreter i = new(new(returnType, body, maxStack));
         ulong sv = i.Execute().Value.Value;
 
-        Assert.Equal(Convert.ChangeType(result, returnType), Convert.ChangeType(sv, returnType));
+        Assert.Equal(Convert.ChangeType(result, returnType), ConvertUnchecked(sv, returnType));
     }
 
     [Theory]
     [MemberData(nameof(GetSimpleProgramData))]
-    public static void Interpreter_SimplePrograms(Type returnType, int maxStack, string code)
+    public static void Interpreter_SimpleProgram(Type returnType, int maxStack, string code)
     {
         byte[] il = Encoder.Compile(code);
         RunCompare(returnType, il, maxStack);

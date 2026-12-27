@@ -285,7 +285,7 @@ internal partial class Interpreter
         else if (v.Kind == StackKind.Int64)
             result = (ulong)-v.AsInt64();
         else if (v.Kind == StackKind.F)
-            result = (ulong)-v.AsDouble();
+            result = BitConverter.DoubleToUInt64Bits(-v.AsDouble());
         else
             throw new InvalidProgramException($"Invalid stack kind '{v.Kind}' for neg");
 
