@@ -1,6 +1,7 @@
 ﻿using Dassie.Cli;
 using Dassie.Metadata.IL.Model;
 using System;
+using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Reflection.Metadata;
 
@@ -86,6 +87,8 @@ internal partial class Interpreter
 
         _stack[_sp] = value;
     }
+
+    private void Push(StackKind kind, ulong value) => Push(new(kind, value));
 
     private void Execute(Instruction inst)
     {
@@ -332,6 +335,108 @@ internal partial class Interpreter
                 break;
             case ILOpCode.Bne_un_s:
                 Bne_un((sbyte)inst.Operand);
+                break;
+
+            // Conversions
+
+            case ILOpCode.Conv_i:
+                Conv(ConversionTarget.I, false, false);
+                break;
+            case ILOpCode.Conv_i1:
+                Conv(ConversionTarget.I1, false, false);
+                break;
+            case ILOpCode.Conv_i2:
+                Conv(ConversionTarget.I2, false, false);
+                break;
+            case ILOpCode.Conv_i4:
+                Conv(ConversionTarget.I4, false, false);
+                break;
+            case ILOpCode.Conv_i8:
+                Conv(ConversionTarget.I8, false, false);
+                break;
+            case ILOpCode.Conv_ovf_i:
+                Conv(ConversionTarget.I, true, false);
+                break;
+            case ILOpCode.Conv_ovf_i1:
+                Conv(ConversionTarget.I1, true, false);
+                break;
+            case ILOpCode.Conv_ovf_i2:
+                Conv(ConversionTarget.I2, true, false);
+                break;
+            case ILOpCode.Conv_ovf_i4:
+                Conv(ConversionTarget.I4, true, false);
+                break;
+            case ILOpCode.Conv_ovf_i8:
+                Conv(ConversionTarget.I8, true, false);
+                break;
+            case ILOpCode.Conv_ovf_i_un:
+                Conv(ConversionTarget.I, true, true);
+                break;
+            case ILOpCode.Conv_ovf_i1_un:
+                Conv(ConversionTarget.I1, true, true);
+                break;
+            case ILOpCode.Conv_ovf_i2_un:
+                Conv(ConversionTarget.I2, true, true);
+                break;
+            case ILOpCode.Conv_ovf_i4_un:
+                Conv(ConversionTarget.I4, true, true);
+                break;
+            case ILOpCode.Conv_ovf_i8_un:
+                Conv(ConversionTarget.I8, true, true);
+                break;
+            case ILOpCode.Conv_r4:
+                Conv(ConversionTarget.R4, false, false);
+                break;
+            case ILOpCode.Conv_r8:
+                Conv(ConversionTarget.R8, false, false);
+                break;
+            case ILOpCode.Conv_u:
+                Conv(ConversionTarget.U, false, false);
+                break;
+            case ILOpCode.Conv_u1:
+                Conv(ConversionTarget.U1, false, false);
+                break;
+            case ILOpCode.Conv_u2:
+                Conv(ConversionTarget.U2, false, false);
+                break;
+            case ILOpCode.Conv_u4:
+                Conv(ConversionTarget.U4, false, false);
+                break;
+            case ILOpCode.Conv_u8:
+                Conv(ConversionTarget.U8, false, false);
+                break;
+            case ILOpCode.Conv_ovf_u:
+                Conv(ConversionTarget.U, true, false);
+                break;
+            case ILOpCode.Conv_ovf_u1:
+                Conv(ConversionTarget.U1, true, false);
+                break;
+            case ILOpCode.Conv_ovf_u2:
+                Conv(ConversionTarget.U2, true, false);
+                break;
+            case ILOpCode.Conv_ovf_u4:
+                Conv(ConversionTarget.U4, true, false);
+                break;
+            case ILOpCode.Conv_ovf_u8:
+                Conv(ConversionTarget.U8, true, false);
+                break;
+            case ILOpCode.Conv_ovf_u_un:
+                Conv(ConversionTarget.U, true, true);
+                break;
+            case ILOpCode.Conv_ovf_u1_un:
+                Conv(ConversionTarget.U1, true, true);
+                break;
+            case ILOpCode.Conv_ovf_u2_un:
+                Conv(ConversionTarget.U2, true, true);
+                break;
+            case ILOpCode.Conv_ovf_u4_un:
+                Conv(ConversionTarget.U4, true, true);
+                break;
+            case ILOpCode.Conv_ovf_u8_un:
+                Conv(ConversionTarget.U8, true, true);
+                break;
+            case ILOpCode.Conv_r_un:
+                Conv(ConversionTarget.R, false, true);
                 break;
 
             // Misc

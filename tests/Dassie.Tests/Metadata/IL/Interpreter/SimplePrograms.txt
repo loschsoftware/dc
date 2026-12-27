@@ -1,0 +1,3811 @@
+System.Int32
+8
+ldc.i4.m1
+ret
+---
+System.Int32
+8
+ldc.i4.0
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ret
+---
+System.Int32
+8
+ldc.i4.2
+ret
+---
+System.Int32
+8
+ldc.i4.3
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ret
+---
+System.Int32
+8
+ldc.i4.5
+ret
+---
+System.Int32
+8
+ldc.i4.6
+ret
+---
+System.Int32
+8
+ldc.i4.7
+ret
+---
+System.Int32
+8
+ldc.i4.8
+ret
+---
+System.Int32
+8
+ldc.i4.s -128
+ret
+---
+System.Int32
+8
+ldc.i4.s 127
+ret
+---
+System.Int32
+8
+ldc.i4 -129
+ret
+---
+System.Int32
+8
+ldc.i4 128
+ret
+---
+System.Int32
+8
+ldc.i4 -2147483648
+ret
+---
+System.Int32
+8
+ldc.i4 2147483647
+ret
+---
+System.Int64
+8
+ldc.i8 -9223372036854775808
+ret
+---
+System.Int64
+8
+ldc.i8 -4294967296
+ret
+---
+System.Int64
+8
+ldc.i8 0
+ret
+---
+System.Int64
+8
+ldc.i8 4294967296
+ret
+---
+System.Int64
+8
+ldc.i8 9223372036854775807
+ret
+---
+System.Single
+8
+ldc.r4 0x00000000
+ret
+---
+System.Single
+8
+ldc.r4 0x80000000
+ret
+---
+System.Single
+8
+ldc.r4 0x3FC00000
+ret
+---
+System.Single
+8
+ldc.r4 0xC0300000
+ret
+---
+System.Double
+8
+ldc.r8 0x0000000000000000
+ret
+---
+System.Double
+8
+ldc.r8 0x8000000000000000
+ret
+---
+System.Double
+8
+ldc.r8 0x3FF8000000000000
+ret
+---
+System.Double
+8
+ldc.r8 0xC006000000000000
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.2
+add
+ret
+---
+System.Int32
+8
+ldc.i4 2147483647
+ldc.i4.1
+add
+ret
+---
+System.Int32
+8
+ldc.i4.s -100
+ldc.i4.s 47
+add
+ret
+---
+System.Int32
+8
+ldc.i4.s 13
+ldc.i4.s 27
+sub
+ret
+---
+System.Int32
+8
+ldc.i4 -2147483648
+ldc.i4.1
+sub
+ret
+---
+System.Int32
+8
+ldc.i4.s -17
+ldc.i4.s 19
+mul
+ret
+---
+System.Int32
+8
+ldc.i4 65536
+ldc.i4 65536
+mul
+ret
+---
+System.Int32
+8
+ldc.i4.0
+ldc.i4.s -2
+mul
+ret
+---
+System.Int32
+8
+ldc.i4.s 100
+ldc.i4.s 9
+div
+ret
+---
+System.Int32
+8
+ldc.i4.s -100
+ldc.i4.s 9
+div
+ret
+---
+System.Int32
+8
+ldc.i4.s 100
+ldc.i4.s -9
+div
+ret
+---
+System.Int32
+8
+ldc.i4.s -100
+ldc.i4.s -9
+div
+ret
+---
+System.Int32
+8
+ldc.i4 -2147483648
+ldc.i4.2
+div
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.2
+div.un
+ret
+---
+System.Int32
+8
+ldc.i4 -2147483648
+ldc.i4.3
+div.un
+ret
+---
+System.Int32
+8
+ldc.i4.s 30
+ldc.i4.m1
+div.un
+ret
+---
+System.Int32
+8
+ldc.i4.s 100
+ldc.i4.s 9
+rem
+ret
+---
+System.Int32
+8
+ldc.i4.s -100
+ldc.i4.s 9
+rem
+ret
+---
+System.Int32
+8
+ldc.i4.s 100
+ldc.i4.s -9
+rem
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.s 10
+rem.un
+ret
+---
+System.Int32
+8
+ldc.i4 -2147483648
+ldc.i4.3
+rem.un
+ret
+---
+System.Int32
+8
+ldc.i4.5
+ldc.i4.m1
+rem.un
+ret
+---
+System.Int32
+8
+ldc.i4 1200
+ldc.i4 -400
+add.ovf
+ret
+---
+System.Int32
+8
+ldc.i4 2147483646
+ldc.i4.1
+add.ovf
+ret
+---
+System.Int32
+8
+ldc.i4.s -2
+ldc.i4.1
+add.ovf.un
+ret
+---
+System.Int32
+8
+ldc.i4 -500
+ldc.i4.s 17
+sub.ovf
+ret
+---
+System.Int32
+8
+ldc.i4 -2147483647
+ldc.i4.1
+sub.ovf
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.s 123
+sub.ovf.un
+ret
+---
+System.Int32
+8
+ldc.i4 -1234
+ldc.i4.s 17
+mul.ovf
+ret
+---
+System.Int32
+8
+ldc.i4 65535
+ldc.i4 65535
+mul.ovf.un
+ret
+---
+System.Int32
+8
+ldc.i4.s 9
+neg
+ret
+---
+System.Int32
+8
+ldc.i4.s -9
+neg
+ret
+---
+System.Int32
+8
+ldc.i4 -2147483648
+neg
+ret
+---
+System.Int32
+8
+ldc.i4.s 17
+ldc.i4.s 31
+add
+ldc.i4.5
+mul
+ldc.i4.s 12
+sub
+ldc.i4.7
+div
+ret
+---
+System.Int32
+8
+ldc.i4.7
+ldc.i4.3
+ldc.i4.5
+mul
+sub
+ret
+---
+System.Int32
+8
+ldc.i4.s 12
+ldc.i4.4
+div
+ldc.i4.s 11
+ldc.i4.3
+rem
+add
+ret
+---
+System.Int64
+8
+ldc.i8 4294967296
+ldc.i8 123456789
+add
+ret
+---
+System.Int64
+8
+ldc.i8 9223372036854775807
+ldc.i8 1
+add
+ret
+---
+System.Int64
+8
+ldc.i8 -4294967296
+ldc.i8 987654321
+sub
+ret
+---
+System.Int64
+8
+ldc.i8 -9223372036854775808
+ldc.i8 1
+sub
+ret
+---
+System.Int64
+8
+ldc.i8 123456789
+ldc.i8 -987654321
+mul
+ret
+---
+System.Int64
+8
+ldc.i8 4294967296
+ldc.i8 4294967296
+mul
+ret
+---
+System.Int64
+8
+ldc.i8 -123456789012345
+ldc.i8 321
+div
+ret
+---
+System.Int64
+8
+ldc.i8 9223372036854775807
+ldc.i8 -17
+div
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 3
+div.un
+ret
+---
+System.Int64
+8
+ldc.i8 -9223372036854775808
+ldc.i8 7
+div.un
+ret
+---
+System.Int64
+8
+ldc.i8 -123456789012345
+ldc.i8 321
+rem
+ret
+---
+System.Int64
+8
+ldc.i8 123456789012345
+ldc.i8 -321
+rem
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 1000
+rem.un
+ret
+---
+System.Int64
+8
+ldc.i8 123
+ldc.i8 -1
+rem.un
+ret
+---
+System.Int64
+8
+ldc.i8 9223372036854775806
+ldc.i8 1
+add.ovf
+ret
+---
+System.Int64
+8
+ldc.i8 -2
+ldc.i8 1
+add.ovf.un
+ret
+---
+System.Int64
+8
+ldc.i8 -9223372036854775807
+ldc.i8 1
+sub.ovf
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 1024
+sub.ovf.un
+ret
+---
+System.Int64
+8
+ldc.i8 -123456789
+ldc.i8 987654321
+mul.ovf
+ret
+---
+System.Int64
+8
+ldc.i8 4294967295
+ldc.i8 4294967295
+mul.ovf.un
+ret
+---
+System.Int64
+8
+ldc.i8 4294967296
+neg
+ret
+---
+System.Int64
+8
+ldc.i8 -4294967296
+neg
+ret
+---
+System.Int64
+8
+ldc.i8 -9223372036854775808
+neg
+ret
+---
+System.Int64
+8
+ldc.i8 12345678901
+ldc.i8 999
+mul
+ldc.i8 77
+add
+ldc.i8 3
+div
+ret
+---
+System.Int64
+8
+ldc.i8 123456789012345
+ldc.i4.s 42
+conv.i8
+sub
+ret
+---
+System.Single
+8
+ldc.r4 0x3FA00000
+ldc.r4 0x40200000
+add
+ret
+---
+System.Single
+8
+ldc.r4 0xC0600000
+ldc.r4 0x3E800000
+add
+ret
+---
+System.Single
+8
+ldc.r4 0x3FA00000
+ldc.r4 0x40F80000
+sub
+ret
+---
+System.Single
+8
+ldc.r4 0xC0200000
+ldc.r4 0x40700000
+mul
+ret
+---
+System.Single
+8
+ldc.r4 0x00000000
+ldc.r4 0x42C60000
+mul
+ret
+---
+System.Single
+8
+ldc.r4 0x40E00000
+ldc.r4 0x40000000
+div
+ret
+---
+System.Single
+8
+ldc.r4 0xC0F00000
+ldc.r4 0x40200000
+div
+ret
+---
+System.Single
+8
+ldc.r4 0x40F00000
+ldc.r4 0x40000000
+rem
+ret
+---
+System.Single
+8
+ldc.r4 0xC0F00000
+ldc.r4 0x40000000
+rem
+ret
+---
+System.Single
+8
+ldc.r4 0x40F00000
+ldc.r4 0xC0000000
+rem
+ret
+---
+System.Single
+8
+ldc.r4 0x40A80000
+neg
+ret
+---
+System.Single
+8
+ldc.r4 0xC1020000
+neg
+ret
+---
+System.Single
+8
+ldc.r4 0x40600000
+ldc.r4 0x40000000
+mul
+ldc.r4 0x3FA00000
+add
+ldc.r4 0x3F000000
+div
+ret
+---
+System.Single
+8
+ldc.r4 0x40B00000
+ldc.r4 0x3FA00000
+sub
+ldc.r4 0x40800000
+ldc.r4 0x40000000
+div
+mul
+ret
+---
+System.Double
+8
+ldc.r8 0x3FF4000000000000
+ldc.r8 0x4004000000000000
+add
+ret
+---
+System.Double
+8
+ldc.r8 0xC00C000000000000
+ldc.r8 0x3FD0000000000000
+add
+ret
+---
+System.Double
+8
+ldc.r8 0x3FF4000000000000
+ldc.r8 0x401F000000000000
+sub
+ret
+---
+System.Double
+8
+ldc.r8 0xC004000000000000
+ldc.r8 0x400E000000000000
+mul
+ret
+---
+System.Double
+8
+ldc.r8 0x0000000000000000
+ldc.r8 0x4058C00000000000
+mul
+ret
+---
+System.Double
+8
+ldc.r8 0x401C000000000000
+ldc.r8 0x4000000000000000
+div
+ret
+---
+System.Double
+8
+ldc.r8 0xC01E000000000000
+ldc.r8 0x4004000000000000
+div
+ret
+---
+System.Double
+8
+ldc.r8 0x401E000000000000
+ldc.r8 0x4000000000000000
+rem
+ret
+---
+System.Double
+8
+ldc.r8 0xC01E000000000000
+ldc.r8 0x4000000000000000
+rem
+ret
+---
+System.Double
+8
+ldc.r8 0x401E000000000000
+ldc.r8 0xC000000000000000
+rem
+ret
+---
+System.Double
+8
+ldc.r8 0x4015000000000000
+neg
+ret
+---
+System.Double
+8
+ldc.r8 0xC020400000000000
+neg
+ret
+---
+System.Double
+8
+ldc.r8 0x400C000000000000
+ldc.r8 0x4000000000000000
+mul
+ldc.r8 0x3FF4000000000000
+add
+ldc.r8 0x3FE0000000000000
+div
+ret
+---
+System.Double
+8
+ldc.r8 0x4016000000000000
+ldc.r8 0x3FF4000000000000
+sub
+ldc.r8 0x4010000000000000
+ldc.r8 0x4000000000000000
+div
+mul
+ret
+---
+System.Single
+8
+ldc.r4 0x4B800000
+ldc.r4 0x3F800000
+add
+ret
+---
+System.Double
+8
+ldc.r8 0x4340000000000000
+ldc.r8 0x3FF0000000000000
+add
+ret
+---
+System.Int32
+8
+ldc.i4 21930
+ldc.i4 4080
+and
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4 12345
+and
+ret
+---
+System.Int32
+8
+ldc.i4 21760
+ldc.i4 170
+or
+ret
+---
+System.Int32
+8
+ldc.i4 -2147483648
+ldc.i4.1
+or
+ret
+---
+System.Int32
+8
+ldc.i4 21845
+ldc.i4 43690
+xor
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4 123456789
+xor
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.s 31
+shl
+ret
+---
+System.Int32
+8
+ldc.i4 123456789
+ldc.i4.4
+shl
+ret
+---
+System.Int32
+8
+ldc.i4.7
+ldc.i4.s 32
+shl
+ret
+---
+System.Int32
+8
+ldc.i4.3
+ldc.i4.s 35
+shl
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+shl
+ret
+---
+System.Int32
+8
+ldc.i4 -1024
+ldc.i4.3
+shr
+ret
+---
+System.Int32
+8
+ldc.i4.s -7
+ldc.i4.1
+shr
+ret
+---
+System.Int32
+8
+ldc.i4 123456789
+ldc.i4.5
+shr
+ret
+---
+System.Int32
+8
+ldc.i4.s -123
+ldc.i4.s 32
+shr
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+shr.un
+ret
+---
+System.Int32
+8
+ldc.i4 -2147483648
+ldc.i4.s 31
+shr.un
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.s 32
+shr.un
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.m1
+shr.un
+ret
+---
+System.Int32
+8
+ldc.i4.0
+not
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+not
+ret
+---
+System.Int32
+8
+ldc.i4 305419896
+not
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.s 17
+shl
+ldc.i4 255
+or
+ldc.i4 427825536
+xor
+ldc.i4 16777215
+and
+ret
+---
+System.Int32
+8
+ldc.i4.s -16
+ldc.i4.1
+shr.un
+ldc.i4.7
+and
+not
+ret
+---
+System.Int64
+8
+ldc.i8 81985529216486895
+ldc.i8 1152903912689233920
+and
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 81985529216486895
+and
+ret
+---
+System.Int64
+8
+ldc.i8 4294967296
+ldc.i8 4294967295
+or
+ret
+---
+System.Int64
+8
+ldc.i8 -9223372036854775808
+ldc.i8 1
+or
+ret
+---
+System.Int64
+8
+ldc.i8 6148914691236517205
+ldc.i8 3689348814741910323
+xor
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 81985529216486895
+xor
+ret
+---
+System.Int64
+8
+ldc.i8 1
+ldc.i4.s 63
+shl
+ret
+---
+System.Int64
+8
+ldc.i8 4886718345
+ldc.i4.8
+shl
+ret
+---
+System.Int64
+8
+ldc.i8 7
+ldc.i4.s 64
+shl
+ret
+---
+System.Int64
+8
+ldc.i8 3
+ldc.i4.s 67
+shl
+ret
+---
+System.Int64
+8
+ldc.i8 1
+ldc.i4.m1
+shl
+ret
+---
+System.Int64
+8
+ldc.i8 -1024
+ldc.i4.3
+shr
+ret
+---
+System.Int64
+8
+ldc.i8 -7
+ldc.i4.1
+shr
+ret
+---
+System.Int64
+8
+ldc.i8 81985529216486895
+ldc.i4.s 17
+shr
+ret
+---
+System.Int64
+8
+ldc.i8 -123
+ldc.i4.s 64
+shr
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i4.1
+shr.un
+ret
+---
+System.Int64
+8
+ldc.i8 -9223372036854775808
+ldc.i4.s 63
+shr.un
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i4.s 64
+shr.un
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i4.m1
+shr.un
+ret
+---
+System.Int64
+8
+ldc.i8 0
+not
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+not
+ret
+---
+System.Int64
+8
+ldc.i8 81985529216486895
+not
+ret
+---
+System.Int64
+8
+ldc.i8 1
+ldc.i4.s 47
+shl
+ldc.i8 305419896
+or
+ldc.i4.8
+shr.un
+ret
+---
+System.Int32
+8
+ldc.i4.s 42
+ldc.i4.s 42
+ceq
+ret
+---
+System.Int32
+8
+ldc.i4.s 42
+ldc.i4.s -42
+ceq
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.m1
+ceq
+ret
+---
+System.Int32
+8
+ldc.i4.s 20
+ldc.i4.s 10
+cgt
+ret
+---
+System.Int32
+8
+ldc.i4.s 10
+ldc.i4.s 20
+cgt
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+cgt
+ret
+---
+System.Int32
+8
+ldc.i4 2147483647
+ldc.i4 2147483647
+cgt
+ret
+---
+System.Int32
+8
+ldc.i4.s 10
+ldc.i4.s 20
+clt
+ret
+---
+System.Int32
+8
+ldc.i4.s 20
+ldc.i4.s 10
+clt
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+clt
+ret
+---
+System.Int32
+8
+ldc.i4 2147483647
+ldc.i4 2147483647
+clt
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+cgt.un
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+cgt.un
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.m1
+cgt.un
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+clt.un
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+clt.un
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.m1
+clt.un
+ret
+---
+System.Int32
+8
+ldc.i8 42
+ldc.i8 42
+ceq
+ret
+---
+System.Int32
+8
+ldc.i8 42
+ldc.i8 -42
+ceq
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+ldc.i8 -1
+ceq
+ret
+---
+System.Int32
+8
+ldc.i8 20
+ldc.i8 10
+cgt
+ret
+---
+System.Int32
+8
+ldc.i8 10
+ldc.i8 20
+cgt
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+ldc.i8 1
+cgt
+ret
+---
+System.Int32
+8
+ldc.i8 9223372036854775807
+ldc.i8 9223372036854775807
+cgt
+ret
+---
+System.Int32
+8
+ldc.i8 10
+ldc.i8 20
+clt
+ret
+---
+System.Int32
+8
+ldc.i8 20
+ldc.i8 10
+clt
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+ldc.i8 1
+clt
+ret
+---
+System.Int32
+8
+ldc.i8 9223372036854775807
+ldc.i8 9223372036854775807
+clt
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+ldc.i8 1
+cgt.un
+ret
+---
+System.Int32
+8
+ldc.i8 1
+ldc.i8 -1
+cgt.un
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+ldc.i8 -1
+cgt.un
+ret
+---
+System.Int32
+8
+ldc.i8 1
+ldc.i8 -1
+clt.un
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+ldc.i8 1
+clt.un
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+ldc.i8 -1
+clt.un
+ret
+---
+System.Int32
+8
+ldc.r4 0x3FC00000
+ldc.r4 0x3FC00000
+ceq
+ret
+---
+System.Int32
+8
+ldc.r4 0x00000000
+ldc.r4 0x80000000
+ceq
+ret
+---
+System.Int32
+8
+ldc.r4 0xBF800000
+ldc.r4 0x3F800000
+ceq
+ret
+---
+System.Int32
+8
+ldc.r4 0x7FC00000
+ldc.r4 0x7FC00000
+ceq
+ret
+---
+System.Int32
+8
+ldc.r4 0x3FC00000
+ldc.r4 0x3FA00000
+cgt
+ret
+---
+System.Int32
+8
+ldc.r4 0xC0200000
+ldc.r4 0xC0000000
+cgt
+ret
+---
+System.Int32
+8
+ldc.r4 0x7FC00000
+ldc.r4 0x3F800000
+cgt
+ret
+---
+System.Int32
+8
+ldc.r4 0x7F800000
+ldc.r4 0x3F800000
+cgt
+ret
+---
+System.Int32
+8
+ldc.r4 0xC0200000
+ldc.r4 0xC0000000
+clt
+ret
+---
+System.Int32
+8
+ldc.r4 0x3FC00000
+ldc.r4 0x3FA00000
+clt
+ret
+---
+System.Int32
+8
+ldc.r4 0x3F800000
+ldc.r4 0x7FC00000
+clt
+ret
+---
+System.Int32
+8
+ldc.r4 0xFF800000
+ldc.r4 0x3F800000
+clt
+ret
+---
+System.Int32
+8
+ldc.r4 0x7FC00000
+ldc.r4 0x3F800000
+cgt.un
+ret
+---
+System.Int32
+8
+ldc.r4 0x3F800000
+ldc.r4 0x40000000
+cgt.un
+ret
+---
+System.Int32
+8
+ldc.r4 0x3F800000
+ldc.r4 0x7FC00000
+clt.un
+ret
+---
+System.Int32
+8
+ldc.r4 0x40000000
+ldc.r4 0x3F800000
+clt.un
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF8000000000000
+ldc.r8 0x3FF8000000000000
+ceq
+ret
+---
+System.Int32
+8
+ldc.r8 0x0000000000000000
+ldc.r8 0x8000000000000000
+ceq
+ret
+---
+System.Int32
+8
+ldc.r8 0xBFF0000000000000
+ldc.r8 0x3FF0000000000000
+ceq
+ret
+---
+System.Int32
+8
+ldc.r8 0x7FF8000000000000
+ldc.r8 0x7FF8000000000000
+ceq
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF8000000000000
+ldc.r8 0x3FF4000000000000
+cgt
+ret
+---
+System.Int32
+8
+ldc.r8 0xC004000000000000
+ldc.r8 0xC000000000000000
+cgt
+ret
+---
+System.Int32
+8
+ldc.r8 0x7FF8000000000000
+ldc.r8 0x3FF0000000000000
+cgt
+ret
+---
+System.Int32
+8
+ldc.r8 0x7FF0000000000000
+ldc.r8 0x3FF0000000000000
+cgt
+ret
+---
+System.Int32
+8
+ldc.r8 0xC004000000000000
+ldc.r8 0xC000000000000000
+clt
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF8000000000000
+ldc.r8 0x3FF4000000000000
+clt
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF0000000000000
+ldc.r8 0x7FF8000000000000
+clt
+ret
+---
+System.Int32
+8
+ldc.r8 0xFFF0000000000000
+ldc.r8 0x3FF0000000000000
+clt
+ret
+---
+System.Int32
+8
+ldc.r8 0x7FF8000000000000
+ldc.r8 0x3FF0000000000000
+cgt.un
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF0000000000000
+ldc.r8 0x4000000000000000
+cgt.un
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF0000000000000
+ldc.r8 0x7FF8000000000000
+clt.un
+ret
+---
+System.Int32
+8
+ldc.r8 0x4000000000000000
+ldc.r8 0x3FF0000000000000
+clt.un
+ret
+---
+System.Int32
+8
+ldc.i4.5
+ldc.i4.3
+cgt
+ldc.i4.8
+ldc.i4.s 10
+clt
+and
+ret
+---
+System.Int32
+8
+ldc.i4.3
+ldc.i4.7
+cgt
+ldc.i4.2
+ldc.i4.2
+ceq
+or
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ldc.i4.4
+ceq
+ldc.i4.0
+ceq
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+ldc.i8 1
+cgt.un
+ldc.i8 -1
+ldc.i8 1
+cgt
+xor
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ldc.i4.4
+beq TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ldc.i4.5
+beq TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ldc.i4.4
+beq.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ldc.i4.5
+beq.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ldc.i4.5
+bne.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ldc.i4.4
+bne.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ldc.i4.5
+bne.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ldc.i4.4
+bne.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.8
+ldc.i4.3
+bgt TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.3
+ldc.i4.8
+bgt TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.8
+ldc.i4.3
+bgt.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.3
+ldc.i4.8
+bgt.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.8
+ldc.i4.8
+bge TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.7
+ldc.i4.8
+bge TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.8
+ldc.i4.8
+bge.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.7
+ldc.i4.8
+bge.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+blt TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+blt TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+blt.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+blt.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.5
+ldc.i4.5
+ble TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.6
+ldc.i4.5
+ble TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.5
+ldc.i4.5
+ble.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.6
+ldc.i4.5
+ble.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+bgt.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+bgt.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+bgt.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+bgt.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.m1
+bge.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+bge.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.m1
+bge.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+bge.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+blt.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+blt.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.1
+ldc.i4.m1
+blt.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+blt.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.m1
+ble.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+ble.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.m1
+ble.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+ldc.i4.1
+ble.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 4294967296
+ldc.i8 4294967296
+beq TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 4294967296
+ldc.i8 4294967297
+beq.s TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 4294967296
+ldc.i8 4294967297
+bne.un TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 4294967297
+ldc.i8 4294967297
+bne.un.s TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 -2
+bgt TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 -2
+ldc.i8 -1
+bgt.s TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 0
+ldc.i8 0
+bge TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 0
+bge.s TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 1
+blt TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 1
+ldc.i8 -1
+blt.s TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 5
+ldc.i8 5
+ble TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 6
+ldc.i8 5
+ble.s TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 1
+bgt.un TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 1
+ldc.i8 -1
+bgt.un.s TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 -1
+bge.un TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 1
+ldc.i8 -1
+bge.un.s TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 1
+ldc.i8 -1
+blt.un TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 1
+blt.un.s TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 -1
+ble.un TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+ldc.i8 1
+ble.un.s TAKEN
+ldc.i8 11
+br END
+TAKEN:
+ldc.i8 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r4 0x3FC00000
+ldc.r4 0x3FC00000
+beq TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF8000000000000
+ldc.r8 0x4000000000000000
+beq.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r4 0x7FC00000
+ldc.r4 0x3F800000
+bne.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r8 0x4000000000000000
+ldc.r8 0x4000000000000000
+bne.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r4 0x3FC00000
+ldc.r4 0xC0000000
+bgt TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r8 0x7FF8000000000000
+ldc.r8 0x3FF0000000000000
+bgt.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r4 0x40000000
+ldc.r4 0x40000000
+bge TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF0000000000000
+ldc.r8 0x4000000000000000
+bge.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r4 0xC0000000
+ldc.r4 0x3FC00000
+blt TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF0000000000000
+ldc.r8 0x7FF8000000000000
+blt.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r4 0x3FC00000
+ldc.r4 0x3FC00000
+ble TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r8 0x4000000000000000
+ldc.r8 0x3FF8000000000000
+ble.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r4 0x7FC00000
+ldc.r4 0x40000000
+bgt.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF0000000000000
+ldc.r8 0x4000000000000000
+bgt.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r4 0x7FC00000
+ldc.r4 0x7FC00000
+bge.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r8 0x3FF0000000000000
+ldc.r8 0x4000000000000000
+bge.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r4 0x3F800000
+ldc.r4 0x7FC00000
+blt.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r8 0x4000000000000000
+ldc.r8 0x3FF0000000000000
+blt.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r4 0x7FC00000
+ldc.r4 0x3F800000
+ble.un TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.r8 0x4000000000000000
+ldc.r8 0x3FF0000000000000
+ble.un.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.0
+brtrue TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+brtrue TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.5
+brtrue.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.0
+brtrue.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.0
+brfalse TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+brfalse TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.0
+brfalse.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i4.5
+brfalse.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i8 0
+brtrue TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+brtrue TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i8 5
+brtrue.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i8 0
+brtrue.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i8 0
+brfalse TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+brfalse TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i8 0
+brfalse.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+ldc.i8 5
+brfalse.s TAKEN
+ldc.i4.s 11
+br END
+TAKEN:
+ldc.i4.s 22
+END:
+ret
+---
+System.Int32
+8
+br TARGET
+ldc.i4.s 99
+ret
+TARGET:
+ldc.i4.s 42
+ret
+---
+System.Int64
+8
+br.s TARGET
+ldc.i8 99
+ret
+TARGET:
+ldc.i8 4294967296
+ret
+---
+System.Int32
+8
+br ENTRY
+BACK:
+ldc.i4.s 71
+ret
+ENTRY:
+ldc.i4.1
+brtrue BACK
+ldc.i4.s 13
+ret
+---
+System.Int32
+8
+br.s ENTRY
+BACK:
+ldc.i4.s 17
+ret
+ENTRY:
+ldc.i4.0
+brfalse.s BACK
+ldc.i4.s 31
+ret
+---
+System.Int32
+8
+ldc.i4.s 100
+ldc.i4.5
+ldc.i4.7
+blt LESS
+ldc.i4.s 20
+br END
+LESS:
+ldc.i4.s 30
+END:
+add
+ret
+---
+System.Int32
+8
+ldc.i4.s 100
+ldc.i4.7
+ldc.i4.5
+blt.s LESS
+ldc.i4.s 20
+br.s END
+LESS:
+ldc.i4.s 30
+END:
+sub
+ret
+---
+System.Int32
+8
+ldc.i4.s 12
+ldc.i4.3
+bgt POS
+ldc.i4.m1
+ret
+POS:
+ldc.i4.s 12
+ldc.i4.4
+rem
+brfalse EVEN
+ldc.i4.2
+ret
+EVEN:
+ldc.i4.3
+ret
+---
+System.Int32
+8
+ldc.i4.3
+ldc.i4.s 12
+bgt POS
+ldc.i4.m1
+ret
+POS:
+ldc.i4.s 12
+ldc.i4.4
+rem
+brfalse EVEN
+ldc.i4.2
+ret
+EVEN:
+ldc.i4.3
+ret
+---
+System.Single
+8
+ldc.i4.5
+ldc.i4.3
+cgt
+brfalse LOW
+ldc.r4 0x3FA00000
+br END
+LOW:
+ldc.r4 0xBFA00000
+END:
+ldc.r4 0x40800000
+mul
+ret
+---
+System.Double
+8
+ldc.i4.3
+ldc.i4.5
+cgt
+brfalse.s LOW
+ldc.r8 0x4004000000000000
+br.s END
+LOW:
+ldc.r8 0xC004000000000000
+END:
+ldc.r8 0x4010000000000000
+mul
+ret
+---
+System.Int32
+8
+ldc.i4.7
+ldc.i4.2
+and
+brtrue SET
+ldc.i4.0
+ret
+SET:
+ldc.i4.1
+ret
+---
+System.Int32
+8
+ldc.i4.4
+ldc.i4.2
+and
+brtrue.s SET
+ldc.i4.0
+ret
+SET:
+ldc.i4.1
+ret
+---
+System.Int32
+8
+ldc.i4.s 127
+conv.i1
+ret
+---
+System.Int32
+8
+ldc.i4 128
+conv.i1
+ret
+---
+System.Int32
+8
+ldc.i4 255
+conv.i1
+ret
+---
+System.Int32
+8
+ldc.i4 256
+conv.i1
+ret
+---
+System.Int32
+8
+ldc.i4 -129
+conv.i1
+ret
+---
+System.Int32
+8
+ldc.i4 255
+conv.u1
+ret
+---
+System.Int32
+8
+ldc.i4 256
+conv.u1
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+conv.u1
+ret
+---
+System.Int32
+8
+ldc.i4 -129
+conv.u1
+ret
+---
+System.Int32
+8
+ldc.i4 32767
+conv.i2
+ret
+---
+System.Int32
+8
+ldc.i4 32768
+conv.i2
+ret
+---
+System.Int32
+8
+ldc.i4 65535
+conv.i2
+ret
+---
+System.Int32
+8
+ldc.i4 65536
+conv.i2
+ret
+---
+System.Int32
+8
+ldc.i4 -32769
+conv.i2
+ret
+---
+System.Int32
+8
+ldc.i4 65535
+conv.u2
+ret
+---
+System.Int32
+8
+ldc.i4 65536
+conv.u2
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+conv.u2
+ret
+---
+System.Int32
+8
+ldc.i4 -32769
+conv.u2
+ret
+---
+System.Int64
+8
+ldc.i4.m1
+conv.i8
+ret
+---
+System.Int64
+8
+ldc.i4 -2147483648
+conv.i8
+ret
+---
+System.Int64
+8
+ldc.i4 2147483647
+conv.i8
+ret
+---
+System.Int64
+8
+ldc.i4.m1
+conv.u8
+ret
+---
+System.Int64
+8
+ldc.i4 -2147483648
+conv.u8
+ret
+---
+System.Int64
+8
+ldc.i4 2147483647
+conv.u8
+ret
+---
+System.Int32
+8
+ldc.i8 4294967296
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.i8 4294967297
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.i8 -4294967297
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.i8 2147483648
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+conv.u4
+ret
+---
+System.Int32
+8
+ldc.i8 4294967297
+conv.u4
+ret
+---
+System.Int32
+8
+ldc.i8 4294967424
+conv.i1
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+conv.u1
+ret
+---
+System.Int32
+8
+ldc.i8 4295000064
+conv.i2
+ret
+---
+System.Int32
+8
+ldc.i8 -1
+conv.u2
+ret
+---
+System.Int64
+8
+ldc.i4.m1
+conv.u4
+conv.u8
+ret
+---
+System.Int64
+8
+ldc.i4.m1
+conv.i4
+conv.i8
+ret
+---
+System.Int32
+8
+ldc.i4 255
+conv.i1
+conv.u1
+ret
+---
+System.Int64
+8
+ldc.i4 65535
+conv.i2
+conv.i8
+ret
+---
+System.Int64
+8
+ldc.i4.m1
+conv.u2
+conv.i8
+ret
+---
+System.Int32
+8
+ldc.i4.s 42
+conv.i
+conv.i4
+ret
+---
+System.Int64
+8
+ldc.i4.s 42
+conv.u
+conv.u8
+ret
+---
+System.Int64
+8
+ldc.i8 -42
+conv.i
+conv.i8
+ret
+---
+System.Int32
+8
+ldc.i4.s -128
+conv.ovf.i1
+ret
+---
+System.Int32
+8
+ldc.i4.s 127
+conv.ovf.i1
+ret
+---
+System.Int32
+8
+ldc.i4 255
+conv.ovf.u1
+ret
+---
+System.Int32
+8
+ldc.i4 -32768
+conv.ovf.i2
+ret
+---
+System.Int32
+8
+ldc.i4 32767
+conv.ovf.i2
+ret
+---
+System.Int32
+8
+ldc.i4 65535
+conv.ovf.u2
+ret
+---
+System.Int32
+8
+ldc.i4 -2147483648
+conv.ovf.i4
+ret
+---
+System.Int32
+8
+ldc.i4 2147483647
+conv.ovf.u4
+ret
+---
+System.Int64
+8
+ldc.i4.m1
+conv.ovf.i8
+ret
+---
+System.Int64
+8
+ldc.i4 2147483647
+conv.ovf.u8
+ret
+---
+System.Int32
+8
+ldc.i4.s 127
+conv.ovf.i1.un
+ret
+---
+System.Int32
+8
+ldc.i4 255
+conv.ovf.u1.un
+ret
+---
+System.Int32
+8
+ldc.i4 32767
+conv.ovf.i2.un
+ret
+---
+System.Int32
+8
+ldc.i4 65535
+conv.ovf.u2.un
+ret
+---
+System.Int32
+8
+ldc.i4 2147483647
+conv.ovf.i4.un
+ret
+---
+System.Int32
+8
+ldc.i4.m1
+conv.ovf.u4.un
+ret
+---
+System.Int64
+8
+ldc.i4.m1
+conv.ovf.i8.un
+ret
+---
+System.Int64
+8
+ldc.i4.m1
+conv.ovf.u8.un
+ret
+---
+System.Int32
+8
+ldc.i8 -2147483648
+conv.ovf.i4
+ret
+---
+System.Int32
+8
+ldc.i8 2147483647
+conv.ovf.i4
+ret
+---
+System.Int32
+8
+ldc.i8 4294967295
+conv.ovf.u4
+ret
+---
+System.Int32
+8
+ldc.i8 4294967295
+conv.ovf.u4.un
+ret
+---
+System.Int32
+8
+ldc.i8 -32768
+conv.ovf.i2
+ret
+---
+System.Int32
+8
+ldc.i8 65535
+conv.ovf.u2.un
+ret
+---
+System.Int64
+8
+ldc.i8 -9223372036854775808
+conv.ovf.i8
+ret
+---
+System.Int64
+8
+ldc.i8 9223372036854775807
+conv.ovf.u8
+ret
+---
+System.Int64
+8
+ldc.i8 9223372036854775807
+conv.ovf.i8.un
+ret
+---
+System.Int64
+8
+ldc.i8 -1
+conv.ovf.u8.un
+ret
+---
+System.Int32
+8
+ldc.i4.s -42
+conv.ovf.i
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.i4.s 42
+conv.ovf.u
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.i4.s 42
+conv.ovf.i.un
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.i4.s 42
+conv.ovf.u.un
+conv.i4
+ret
+---
+System.Single
+8
+ldc.i4 -123456
+conv.r4
+ret
+---
+System.Double
+8
+ldc.i4 -123456
+conv.r8
+ret
+---
+System.Single
+8
+ldc.i4 16777217
+conv.r4
+ret
+---
+System.Double
+8
+ldc.i4 16777217
+conv.r8
+ret
+---
+System.Single
+8
+ldc.i8 -4294967297
+conv.r4
+ret
+---
+System.Double
+8
+ldc.i8 -4294967297
+conv.r8
+ret
+---
+System.Single
+8
+ldc.i8 9007199254740993
+conv.r4
+ret
+---
+System.Double
+8
+ldc.i8 9007199254740993
+conv.r8
+ret
+---
+System.Double
+8
+ldc.i4.m1
+conv.r.un
+conv.r8
+ret
+---
+System.Single
+8
+ldc.i4.m1
+conv.r.un
+conv.r4
+ret
+---
+System.Double
+8
+ldc.i4 -2147483648
+conv.r.un
+conv.r8
+ret
+---
+System.Single
+8
+ldc.i4 -2147483648
+conv.r.un
+conv.r4
+ret
+---
+System.Double
+8
+ldc.i8 -1
+conv.r.un
+conv.r8
+ret
+---
+System.Single
+8
+ldc.i8 -1
+conv.r.un
+conv.r4
+ret
+---
+System.Double
+8
+ldc.i8 -9223372036854775808
+conv.r.un
+conv.r8
+ret
+---
+System.Single
+8
+ldc.i8 -9223372036854775808
+conv.r.un
+conv.r4
+ret
+---
+System.Int32
+8
+ldc.r4 0x414E0000
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.r4 0xC14E0000
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.r4 0x414E0000
+conv.u4
+ret
+---
+System.Int32
+8
+ldc.r4 0x42FF8000
+conv.i1
+ret
+---
+System.Int32
+8
+ldc.r4 0x437F8000
+conv.u1
+ret
+---
+System.Int32
+8
+ldc.r4 0xC2F78000
+conv.i2
+ret
+---
+System.Int32
+8
+ldc.r4 0x42F78000
+conv.u2
+ret
+---
+System.Int64
+8
+ldc.r4 0x4F800000
+conv.i8
+ret
+---
+System.Int64
+8
+ldc.r4 0x4F800000
+conv.u8
+ret
+---
+System.Int64
+8
+ldc.r4 0xCF800000
+conv.i8
+ret
+---
+System.Int32
+8
+ldc.r4 0xC2F78000
+conv.ovf.i4
+ret
+---
+System.Int32
+8
+ldc.r4 0x42F78000
+conv.ovf.u4
+ret
+---
+System.Int32
+8
+ldc.r4 0xC2FE8000
+conv.ovf.i1
+ret
+---
+System.Int32
+8
+ldc.r4 0x437EC000
+conv.ovf.u1
+ret
+---
+System.Int32
+8
+ldc.r4 0xC6FFFF00
+conv.ovf.i2
+ret
+---
+System.Int32
+8
+ldc.r4 0x477FFE80
+conv.ovf.u2
+ret
+---
+System.Int64
+8
+ldc.r4 0xCF800000
+conv.ovf.i8
+ret
+---
+System.Int64
+8
+ldc.r4 0x4F800000
+conv.ovf.u8
+ret
+---
+System.Int32
+8
+ldc.r8 0x4029C00000000000
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.r8 0xC029C00000000000
+conv.i4
+ret
+---
+System.Int32
+8
+ldc.r8 0x4029C00000000000
+conv.u4
+ret
+---
+System.Int32
+8
+ldc.r8 0x405FF00000000000
+conv.i1
+ret
+---
+System.Int32
+8
+ldc.r8 0x406FF00000000000
+conv.u1
+ret
+---
+System.Int32
+8
+ldc.r8 0xC05EF00000000000
+conv.i2
+ret
+---
+System.Int32
+8
+ldc.r8 0x405EF00000000000
+conv.u2
+ret
+---
+System.Int64
+8
+ldc.r8 0x41F0000000000000
+conv.i8
+ret
+---
+System.Int64
+8
+ldc.r8 0x41F0000000000000
+conv.u8
+ret
+---
+System.Int64
+8
+ldc.r8 0xC1F0000000000000
+conv.i8
+ret
+---
+System.Int32
+8
+ldc.r8 0xC05EF00000000000
+conv.ovf.i4
+ret
+---
+System.Int32
+8
+ldc.r8 0x405EF00000000000
+conv.ovf.u4
+ret
+---
+System.Int32
+8
+ldc.r8 0xC05FD00000000000
+conv.ovf.i1
+ret
+---
+System.Int32
+8
+ldc.r8 0x406FD80000000000
+conv.ovf.u1
+ret
+---
+System.Int32
+8
+ldc.r8 0xC0DFFFE000000000
+conv.ovf.i2
+ret
+---
+System.Int32
+8
+ldc.r8 0x40EFFFD000000000
+conv.ovf.u2
+ret
+---
+System.Int64
+8
+ldc.r8 0xC1F0000000000000
+conv.ovf.i8
+ret
+---
+System.Int64
+8
+ldc.r8 0x41F0000000000000
+conv.ovf.u8
+ret
+---
+System.Single
+8
+ldc.r8 0x3FB999999999999A
+conv.r4
+ret
+---
+System.Single
+8
+ldc.r8 0xC006000000000000
+conv.r4
+ret
+---
+System.Single
+8
+ldc.r8 0x4170000010000000
+conv.r4
+ret
+---
+System.Single
+8
+ldc.r8 0x3FF0000010000000
+conv.r4
+ret
+---
+System.Single
+8
+ldc.r8 0x3FF0000020000000
+conv.r4
+ret
+---
+System.Double
+8
+ldc.r4 0x3DCCCCCD
+conv.r8
+ret
+---
+System.Double
+8
+ldc.r4 0xC0300000
+conv.r8
+ret
+---
+System.Double
+8
+ldc.r4 0x4B800000
+conv.r8
+ret
+---
+System.Int32
+8
+ldc.i4 16777217
+conv.r4
+conv.i4
+ret
+---
+System.Int64
+8
+ldc.i8 9007199254740993
+conv.r8
+conv.i8
+ret
+---
+System.Int32
+8
+ldc.r8 0x400E000000000000
+conv.i4
+ldc.i4.2
+mul
+ret
+---
+System.Double
+8
+ldc.i4.7
+conv.r8
+ldc.r8 0x4000000000000000
+div
+ret
+---
+System.Single
+8
+ldc.i8 42
+conv.r4
+ldc.r4 0x3E800000
+mul
+ret
+---
+System.Int32
+8
+ldc.r4 0x3FC00000
+conv.r8
+ldc.r8 0x3FF8000000000000
+ceq
+ret
+---

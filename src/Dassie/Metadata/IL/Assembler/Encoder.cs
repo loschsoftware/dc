@@ -3,6 +3,7 @@ using Dassie.Metadata.IL.Model;
 using Dassie.Syntax.Helpers;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection.Metadata;
 
@@ -48,6 +49,31 @@ internal static class Encoder
 
             return instructions;
         }
+
+        public static ulong ParseInteger(string literal)
+        {
+            literal = literal.ToLowerInvariant();
+
+            bool negate = false;
+            if (literal.StartsWith('-'))
+            {
+                negate = true;
+                literal = literal[1..];
+            }
+
+            ulong value;
+            if (literal.StartsWith("0x"))
+                value = ulong.Parse(literal[2..], NumberStyles.HexNumber);
+            else if (literal.StartsWith("0b"))
+                value = ulong.Parse(literal[2..], NumberStyles.BinaryNumber);
+            else
+                value = ulong.Parse(literal);
+
+            if (negate)
+                value = unchecked((ulong)-(long)value);
+
+            return value;
+        }
     }
 
     public static byte[] Compile(string code) => Encode(Parse(code));
@@ -81,7 +107,7 @@ internal static class Encoder
                 if (offsets.Any(o => o.Key.Label == operandStr))
                     operand = unchecked((ulong)offsets[offsets.First(o => o.Key.Label == operandStr).Key].Start) - (ulong)end;
                 else
-                    operand = (ulong)Convert.ToInt64(LiteralParser.ParseInteger(operandStr)); // TODO: Support other operand kinds
+                    operand = Parser.ParseInteger(operandStr); // TODO: Support other operand kinds
             }
 
             instructions.Add(new(start, opcode, operand));

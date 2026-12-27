@@ -18,4 +18,10 @@
 	<ItemGroup>
 		<Using Include="Xunit" />
 	</ItemGroup>
+
+	<ItemGroup>
+	  <None Update="Metadata\IL\Interpreter\SimplePrograms.txt">
+	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+	  </None>
+	</ItemGroup>
 </Project>

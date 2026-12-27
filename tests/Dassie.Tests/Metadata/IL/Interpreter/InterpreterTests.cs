@@ -1,0 +1,55 @@
+﻿using I = Dassie.Metadata.IL.Interpreter;
+using System;
+using System.Reflection.Emit;
+using Dassie.Metadata.IL.Model;
+using Dassie.Metadata.IL.Interpreter;
+using Dassie.Metadata.IL.Assembler;
+using System.IO;
+using System.Linq;
+
+namespace Dassie.Tests.Metadata.IL.Interpreter;
+
+public class InterpreterTests
+{
+    public static TheoryData<Type, int, string> GetSimpleProgramData()
+    {
+        TheoryData<Type, int, string> data = [];
+        string[] programs = File.ReadAllText(Path.Combine(
+            AppContext.BaseDirectory, "Metadata", "IL", "Interpreter", "SimplePrograms.txt"
+        )).Split("---", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (string program in programs)
+        {
+            string[] lines = program.Split('\n').Select(s => s.Trim()).ToArray();
+            Type retType = Type.GetType(lines[0]);
+            int maxStack = int.Parse(lines[1]);
+            string code = string.Join(Environment.NewLine, lines[2..]);
+            data.Add(retType, maxStack, code);
+        }
+
+        return data;
+    }
+
+    private static void RunCompare(Type returnType, byte[] code, int maxStack)
+    {
+        DynamicMethod method = new("Test", returnType, null);
+        DynamicILInfo il = method.GetDynamicILInfo();
+        il.SetLocalSignature([0x07, 0x00]);
+        il.SetCode(code, maxStack);
+        object result = method.Invoke(null, null);
+
+        MethodBody body = Decoder.GetMethodBody(code);
+        I.Interpreter i = new(new(returnType, body, maxStack));
+        ulong sv = i.Execute().Value.Value;
+
+        Assert.Equal(Convert.ChangeType(result, returnType), Convert.ChangeType(sv, returnType));
+    }
+
+    [Theory]
+    [MemberData(nameof(GetSimpleProgramData))]
+    public static void Interpreter_SimplePrograms(Type returnType, int maxStack, string code)
+    {
+        byte[] il = Encoder.Compile(code);
+        RunCompare(returnType, il, maxStack);
+    }
+}
