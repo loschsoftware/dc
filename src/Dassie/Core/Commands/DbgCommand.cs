@@ -5,6 +5,8 @@ using Dassie.Data;
 using Dassie.Debugging;
 using Dassie.Extensions;
 using Dassie.Meta;
+using Dassie.Metadata.IL.Interpreter;
+using Dassie.Metadata.IL.Model;
 using Dassie.Parser;
 using Dassie.Syntax;
 using Dassie.Text;
@@ -15,11 +17,13 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using static Dassie.Helpers.TreeExportHelper;
+using A = Dassie.Metadata.IL.Assembler;
 using AntlrParser = Antlr4.Runtime.Parser;
 using Lexer = Antlr4.Runtime.Lexer;
-using NewParser = Dassie.Parser.New;
 using M = Dassie.Metadata.IL.Model;
-using Dassie.Metadata.IL.Interpreter;
+using I = Dassie.Metadata.IL.Interpreter;
+using NewParser = Dassie.Parser.New;
+using SRM = System.Reflection.Metadata;
 
 namespace Dassie.Core.Commands;
 
@@ -198,12 +202,59 @@ internal class DbgCommand : CompilerCommand
         ["--help"] = _ => PrintCommandList()
     };
 
+    private static void Compile(string path, bool ret, int numLocals, int numArgs)
+    {
+        List<Instruction> insts = A.Encoder.Parse(File.ReadAllText(path));
+        M.MethodBody body = new(insts.ToArray(), null);
+        Method method = new(ret, body, 8, numLocals, numArgs);
+        File.WriteAllBytes(Path.ChangeExtension(path, "bin"), A.Encoder.Encode(method));
+    }
+
+    private class TestMetadataResolver(Method fib) : IMetadataResolver
+    {
+        private readonly Method _print = new(
+            HasReturn: false,
+            MaxStack: 8,
+            NumLocals: 0,
+            NumArgs: 1,
+            Body: new(
+                Instructions: [
+                    new(0, SRM.ILOpCode.Ldarg_0, 0),
+                    new(1, (SRM.ILOpCode)0xE1, 0), // print intrinsic
+                    new(2, SRM.ILOpCode.Ret, 0)],
+                JumpTableData: null));
+
+        public Method ResolveMethod(int token)
+        {
+            if (token == 0)
+                return fib;
+
+            if (token == 1)
+                return _print;
+
+            return null;
+        }
+
+        public StackValue ResolveString(int token)
+        {
+            throw new NotImplementedException();
+        }
+    }
+
     private static int InterpretCil(string[] args)
     {
-        List<M.Instruction> insts = Metadata.IL.Assembler.Encoder.Parse(File.ReadAllText(@"C:\Users\Jonas\Desktop\code.txt"));
-        M.MethodBody body = new(insts.ToArray(), null);
-        Interpreter i = new(new(typeof(int), body, 8));
-        M.StackValue? result = i.Execute();
+        if (!File.Exists("fib.bin") || args.Contains("-c"))
+            Compile("fib.txt", true, 0, 1);
+
+        if (!File.Exists("main.bin") || args.Contains("-c"))
+            Compile("main.txt", false, 1, 0);
+
+        Method fib = I.Decoder.DecodeMethod(File.ReadAllBytes("fib.bin"));
+        IMetadataResolver resolver = new TestMetadataResolver(fib);
+        Method main = I.Decoder.DecodeMethod(File.ReadAllBytes("main.bin"));
+
+        Interpreter i = new(resolver, main, [new(StackKind.Int32, 10)]);
+        StackValue? result = i.Execute();
 
         if (result is M.StackValue v)
         {
