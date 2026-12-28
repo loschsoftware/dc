@@ -31,18 +31,18 @@ internal partial class Interpreter
 
     private void Ret()
     {
-        _ret = true;
+        _done = true;
 
-        if (!_mustReturnValue)
+        if (!_frame.MustReturnValue)
         {
-            if (_sp >= 0)
+            if (_frame.SP >= 0)
                 throw new InvalidProgramException($"Expected empty stack");
             return;
         }
 
-        _retValue = Pop();
+        _result = Pop();
 
-        if (_sp > -1)
+        if (_frame.SP > -1)
             throw new InvalidProgramException($"Stack must be empty apart from return value");
     }
 
