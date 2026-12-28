@@ -14,6 +14,7 @@ internal partial class Interpreter
             args[i] = Pop();
 
         _callStack.Push(new(method, args));
+        _frame = _callStack.Peek();
     }
 
     private void Callvirt(int token)

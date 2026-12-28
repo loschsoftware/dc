@@ -29,23 +29,31 @@ internal partial class Interpreter
         Push(new(StackKind.O, 0));
     }
 
+    private void PopCallStack()
+    {
+        _callStack.Pop();
+
+        if (_callStack.Count > 0)
+            _frame = _callStack.Peek();
+    }
+
     private void Ret()
     {
-        if (!Frame.MustReturnValue)
+        if (!_frame.MustReturnValue)
         {
-            if (Frame.SP >= 0)
+            if (_frame.SP >= 0)
                 throw new InvalidProgramException($"Expected empty stack");
 
-            _callStack.Pop();
+            PopCallStack();
             return;
         }
 
         StackValue result = Pop();
 
-        if (Frame.SP > -1)
+        if (_frame.SP > -1)
             throw new InvalidProgramException($"Stack must be empty apart from return value");
 
-        _callStack.Pop();
+        PopCallStack();
 
         if (_callStack.Count > 0)
             Push(result);

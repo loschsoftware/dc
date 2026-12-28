@@ -7,7 +7,7 @@ internal partial class Interpreter
 {
     private void Ldarg(int i)
     {
-        Push(Frame.Arguments[i]);
+        Push(_frame.Arguments[i]);
     }
 
     private void Ldarga(int i)
@@ -18,12 +18,12 @@ internal partial class Interpreter
     private void Starg(int i)
     {
         StackValue sv = Pop();
-        Frame.Arguments[i] = sv;
+        _frame.Arguments[i] = sv;
     }
 
     private void Ldloc(int i)
     {
-        Push(Frame.Locals[i]);
+        Push(_frame.Locals[i]);
     }
 
     private void Ldloca(int i)
@@ -34,6 +34,6 @@ internal partial class Interpreter
     private void Stloc(int i)
     {
         StackValue sv = Pop();
-        Frame.Locals[i] = sv;
+        _frame.Locals[i] = sv;
     }
 }

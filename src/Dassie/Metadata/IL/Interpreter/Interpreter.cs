@@ -13,7 +13,7 @@ internal partial class Interpreter
     private readonly IMetadataResolver _resolver;
 
     private readonly Stack<CallFrame> _callStack = [];
-    private CallFrame Frame => _callStack.Peek();
+    private CallFrame _frame; 
     private StackValue? _result;
 
     public Interpreter(IMetadataResolver resolver, Method method, StackValue[] arguments)
@@ -22,6 +22,7 @@ internal partial class Interpreter
         _resolver = resolver;
 
         _callStack.Push(new(method, arguments));
+        _frame = _callStack.Peek();
     }
 
     private void PrintDebug(string message)
@@ -38,10 +39,10 @@ internal partial class Interpreter
         {
             while (_callStack.Count > 0)
             {
-                if (Frame.IP < 0 || Frame.IP >= Frame.Instructions.Length)
+                if (_frame.IP < 0 || _frame.IP >= _frame.Instructions.Length)
                     break;
 
-                Instruction current = Frame.Instructions[Frame.IP++];
+                Instruction current = _frame.Instructions[_frame.IP++];
                 Execute(current);
             }
 
@@ -54,27 +55,27 @@ internal partial class Interpreter
         }
     }
 
-    private bool CanPeek() => Frame.SP >= 0 && Frame.SP < Frame.Stack.Length;
+    private bool CanPeek() => _frame.SP >= 0 && _frame.SP < _frame.Stack.Length;
 
     private StackValue Peek()
     {
-        return Frame.Stack[Frame.SP];
+        return _frame.Stack[_frame.SP];
     }
 
     private StackValue Pop()
     {
-        if (Frame.SP < 0)
+        if (_frame.SP < 0)
             throw new InvalidProgramException("Stack underflow");
 
-        return Frame.Stack[Frame.SP--];
+        return _frame.Stack[_frame.SP--];
     }
 
     private void Push(StackValue value)
     {
-        if (++Frame.SP >= Frame.Stack.Length)
+        if (++_frame.SP >= _frame.Stack.Length)
             throw new InvalidProgramException("Stack overflow");
 
-        Frame.Stack[Frame.SP] = value;
+        _frame.Stack[_frame.SP] = value;
     }
 
     private void Push(StackKind kind, ulong value) => Push(new(kind, value));
@@ -85,7 +86,7 @@ internal partial class Interpreter
         {
             PrintDebug($"""
             Executing instruction '{inst}'.
-            Stack contents before execution:{string.Join("", Frame.Stack.Take(Frame.SP + 1).Select(s => $"{Environment.NewLine}  - {s}"))}
+            Stack contents before execution:{string.Join("", _frame.Stack.Take(_frame.SP + 1).Select(s => $"{Environment.NewLine}  - {s}"))}
             """);
         }
 
@@ -556,6 +557,6 @@ internal partial class Interpreter
         }
 
         if (_debug)
-            PrintDebug($"Stack contents after execution:{string.Join("", Frame.Stack.Take(Frame.SP + 1).Select(s => $"{Environment.NewLine}  - {s}"))}");
+            PrintDebug($"Stack contents after execution:{string.Join("", _frame.Stack.Take(_frame.SP + 1).Select(s => $"{Environment.NewLine}  - {s}"))}");
     }
 }
