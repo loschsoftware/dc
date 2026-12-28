@@ -150,7 +150,7 @@ internal partial class Interpreter
                 LdcI4(unchecked((ulong)-1));
                 break;
             case ILOpCode.Ldc_i4_s:
-                LdcI4(inst.Operand);
+                LdcI4((ulong)(sbyte)inst.Operand);
                 break;
             case ILOpCode.Ldc_i8:
                 LdcI8(inst.Operand);
