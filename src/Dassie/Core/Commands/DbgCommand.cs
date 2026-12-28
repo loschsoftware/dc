@@ -19,11 +19,10 @@ using System.Text;
 using static Dassie.Helpers.TreeExportHelper;
 using A = Dassie.Metadata.IL.Assembler;
 using AntlrParser = Antlr4.Runtime.Parser;
+using I = Dassie.Metadata.IL.Interpreter;
 using Lexer = Antlr4.Runtime.Lexer;
 using M = Dassie.Metadata.IL.Model;
-using I = Dassie.Metadata.IL.Interpreter;
 using NewParser = Dassie.Parser.New;
-using SRM = System.Reflection.Metadata;
 
 namespace Dassie.Core.Commands;
 
@@ -201,84 +200,6 @@ internal class DbgCommand : CompilerCommand
         ["cil"] = InterpretCil,
         ["--help"] = _ => PrintCommandList()
     };
-
-    private static void Compile(string path, bool ret, int numLocals, int numArgs)
-    {
-        List<Instruction> insts = A.Encoder.Parse(File.ReadAllText(path));
-        M.MethodBody body = new(insts.ToArray(), null);
-        Method method = new(ret, body, 8, numLocals, numArgs);
-        File.WriteAllBytes(Path.ChangeExtension(path, "bin"), A.Encoder.Encode(method));
-    }
-
-    private class TestMetadataResolver(Method fib) : IMetadataResolver
-    {
-        private readonly Method _print = new(
-            HasReturn: false,
-            MaxStack: 8,
-            NumLocals: 0,
-            NumArgs: 1,
-            Body: new(
-                Instructions: [
-                    new(0, SRM.ILOpCode.Ldarg_0, 0),
-                    new(1, (SRM.ILOpCode)0xE1, 0), // print intrinsic
-                    new(2, SRM.ILOpCode.Ret, 0)],
-                JumpTableData: null));
-
-        public Method ResolveMethod(int token)
-        {
-            if (token == 0)
-                return fib;
-
-            if (token == 1)
-                return _print;
-
-            return null;
-        }
-
-        public StackValue ResolveString(int token)
-        {
-            throw new NotImplementedException();
-        }
-    }
-
-    private static int InterpretCil(string[] args)
-    {
-        //if (!File.Exists("fib.bin") || args.Contains("-c"))
-        //    Compile("fib.txt", true, 0, 1);
-
-        //if (!File.Exists("main.bin") || args.Contains("-c"))
-        //    Compile("main.txt", false, 1, 0);
-
-        //Method fib = I.Decoder.DecodeMethod(File.ReadAllBytes("fib.bin"));
-        //IMetadataResolver resolver = new TestMetadataResolver(fib);
-        //Method main = I.Decoder.DecodeMethod(File.ReadAllBytes("main.bin"));
-
-        //Interpreter i = new(resolver, main, [new(StackKind.Int32, 10)]);
-        //StackValue? result = i.Execute();
-
-        //if (result is M.StackValue v)
-        //{
-        //    if (v.Kind == M.StackKind.F)
-        //        Console.WriteLine(v.AsDouble());
-        //    else
-        //        Console.WriteLine(unchecked((long)v.Value));
-        //}
-
-        Assembly a = Assembly.LoadFile(@"C:\Users\Jonas\Desktop\add.exe");
-        EntryPoint ep = PEResolver.GetEntryPoint(a, "P", "Main");
-        Interpreter i = new(ep.Resolver, ep.Method, []);
-        StackValue? result = i.Execute();
-
-        if (result is StackValue v)
-        {
-            if (v.Kind == M.StackKind.F)
-                Console.WriteLine(v.AsDouble());
-            else
-                Console.WriteLine(unchecked((long)v.Value));
-        }
-
-        return 0;
-    }
 
     private static int PrintCommandList()
     {
@@ -496,6 +417,131 @@ internal class DbgCommand : CompilerCommand
         SourceText text = SourceText.FromDocument(document);
         SyntaxTree tree = SyntaxTree.Parse(text);
         Console.WriteLine(tree.GetFullText());
+        return 0;
+    }
+
+    private static readonly Dictionary<string, Func<string[], int>> _cilSubcommands = new()
+    {
+        ["pe"] = RunILFromPE,
+        ["bin"] = RunILFromBinary,
+        ["compile"] = CompileIL
+    };
+
+    private static int InterpretCil(string[] args)
+    {
+        if (args?.Length < 1)
+        {
+            Console.WriteLine($"Subcommand expected.");
+            return -1;
+        }
+
+        if (!_cilSubcommands.TryGetValue(args[0], out Func<string[], int> cmd))
+        {
+            Console.WriteLine($"Invalid command '{args[0]}'. Available commands: [{string.Join(", ", _cilSubcommands.Keys)}]");
+            return -1;
+        }
+
+        return cmd(args[1..]);
+    }
+
+    private static int RunILFromPE(string[] args)
+    {
+        if (args.Length < 1)
+        {
+            Console.WriteLine("File path expected.");
+            return -1;
+        }
+
+        string path = args[0];
+        if (!File.Exists(path))
+        {
+            Console.WriteLine("Specified file does not exist.");
+            return -1;
+        }
+
+        string entryPoint = null;
+        if (args.Length >= 2)
+            entryPoint = args[1];
+
+        Assembly asm = Assembly.LoadFile(Path.GetFullPath(path));
+        EntryPoint entry;
+
+        if (entryPoint == null)
+            entry = PEResolver.GetEntryPoint(asm, asm.EntryPoint);
+        else
+        {
+            string[] parts = entryPoint.Split('.');
+            string type = string.Join('.', parts[..^1]);
+            entry = PEResolver.GetEntryPoint(asm, type, parts[^1]);
+        }
+
+        Run(entry);
+        return 0;
+    }
+
+    private static int RunILFromBinary(string[] args)
+    {
+        if (args.Length < 1)
+        {
+            Console.WriteLine("File path expected.");
+            return -1;
+        }
+
+        string path = args[0];
+        if (!File.Exists(path))
+        {
+            Console.WriteLine("Specified file does not exist.");
+            return -1;
+        }
+
+        Method method = I.Decoder.DecodeMethod(File.ReadAllBytes(path));
+        IMetadataResolver resolver = null; // TODO
+        Run(new(method, resolver));
+        return 0;
+    }
+
+    private static void Run(EntryPoint entry)
+    {
+        Interpreter interpreter = new(entry.Resolver, entry.Method, null);
+        StackValue? result = interpreter.Execute();
+
+        if (result is StackValue v)
+        {
+            string value;
+            if (v.Kind == StackKind.F)
+                value = v.AsDouble().ToString();
+            else
+                value = unchecked((long)v.Value).ToString();
+
+            Console.WriteLine(value);
+        }
+    }
+
+    private static int CompileIL(string[] args)
+    {
+        if (args.Length < 1)
+        {
+            Console.WriteLine("File path expected.");
+            return -1;
+        }
+
+        string path = args[0];
+        if (!File.Exists(path))
+        {
+            Console.WriteLine("Specified file does not exist.");
+            return -1;
+        }
+
+        // TODO
+        bool ret = true;
+        int maxStack = 8;
+        int numLocals = 8;
+        int numArgs = 0;
+
+        List<Instruction> insts = A.Encoder.Parse(File.ReadAllText(path));
+        M.MethodBody body = new(insts.ToArray(), null);
+        Method method = new(ret, body, maxStack, numLocals, numArgs);
+        File.WriteAllBytes(Path.ChangeExtension(path, "bin"), A.Encoder.Encode(method));
         return 0;
     }
 }

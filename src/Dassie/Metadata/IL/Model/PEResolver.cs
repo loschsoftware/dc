@@ -9,6 +9,11 @@ internal static class PEResolver
     public static EntryPoint GetEntryPoint(Assembly assembly, string typeName, string methodName)
     {
         MethodInfo info = assembly.GetType(typeName).GetMethod(methodName);
+        return GetEntryPoint(assembly, info);
+    }
+
+    public static EntryPoint GetEntryPoint(Assembly assembly, MethodInfo info)
+    {
         Method method = GetMethod(info);
         ReflectionMetadataResolver resolver = new(assembly);
         return new(method, resolver);
