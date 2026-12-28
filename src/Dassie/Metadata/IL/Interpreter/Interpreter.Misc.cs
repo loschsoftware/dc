@@ -35,19 +35,32 @@ internal partial class Interpreter
         {
             if (Frame.SP >= 0)
                 throw new InvalidProgramException($"Expected empty stack");
+
+            _callStack.Pop();
             return;
         }
 
-        _result = Pop();
+        StackValue result = Pop();
 
         if (Frame.SP > -1)
             throw new InvalidProgramException($"Stack must be empty apart from return value");
 
         _callStack.Pop();
+
+        if (_callStack.Count > 0)
+            Push(result);
+        else
+            _result = result;
     }
 
     private void Switch(int index)
     {
         throw new NotImplementedException("switch instruction is not implemented");
+    }
+
+    private void Print()
+    {
+        StackValue sv = Pop();
+        Console.WriteLine(sv.Value);
     }
 }

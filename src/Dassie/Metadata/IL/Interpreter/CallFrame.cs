@@ -16,16 +16,16 @@ internal sealed class CallFrame
     public int SP = -1;
 
     public bool MustReturnValue =>
-        Method.ReturnType != typeof(void);
+        Method.HasReturn;
 
-    public CallFrame(Method method, StackValue[] arguments, int localCount)
+    public CallFrame(Method method, StackValue[] arguments)
     {
         Method = method;
         Instructions = method.Body.Instructions;
         JumpTableData = method.Body.JumpTableData;
 
         Stack = new StackValue[method.MaxStack];
-        Locals = new StackValue[localCount];
+        Locals = new StackValue[method.NumLocals];
         Arguments = arguments;
     }
 }

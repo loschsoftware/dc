@@ -1,5 +1,6 @@
 ﻿using Dassie.Metadata.IL.Model;
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -13,6 +14,28 @@ using MethodBody = Model.MethodBody;
 
 internal static class Decoder
 {
+    public static Method DecodeMethod(ReadOnlySpan<byte> bytes)
+    {
+        bool hasReturn = bytes[0] == 1;
+        bytes = bytes[1..];
+
+        int maxStack = BinaryPrimitives.ReadUInt16LittleEndian(bytes);
+        bytes = bytes[2..];
+
+        int numLocals = BinaryPrimitives.ReadUInt16LittleEndian(bytes);
+        bytes = bytes[2..];
+
+        int numArgs = BinaryPrimitives.ReadUInt16LittleEndian(bytes);
+        bytes = bytes[2..];
+
+        return new(
+            HasReturn: hasReturn,
+            MaxStack: maxStack,
+            NumLocals: numLocals,
+            NumArgs: numArgs,
+            Body: GetMethodBody(bytes.ToArray()));
+    }
+
     internal static readonly Dictionary<ILOpCode, OpCode> _opCodeMap = typeof(OpCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)
         .Where(f => f.FieldType == typeof(OpCode))

@@ -2,5 +2,7 @@
 
 internal interface IMetadataResolver
 {
-    public string ResolveString(int token);
+    public StackValue ResolveString(int token);
+
+    public Method ResolveMethod(int token);
 }

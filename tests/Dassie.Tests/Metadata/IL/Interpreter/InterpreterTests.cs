@@ -6,6 +6,7 @@ using Dassie.Metadata.IL.Interpreter;
 using Dassie.Metadata.IL.Assembler;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
 
 namespace Dassie.Tests.Metadata.IL.Interpreter;
 
@@ -59,7 +60,9 @@ public class InterpreterTests
         object result = method.Invoke(null, null);
 
         MethodBody body = Decoder.GetMethodBody(code);
-        I.Interpreter i = new(new(returnType, body, maxStack));
+        Method m = new(returnType != typeof(void), body, maxStack, 0);
+        IMetadataResolver resolver = null;
+        I.Interpreter i = new(resolver, m, []);
         ulong sv = i.Execute().Value.Value;
 
         Assert.Equal(Convert.ChangeType(result, returnType), ConvertUnchecked(sv, returnType));
@@ -69,7 +72,7 @@ public class InterpreterTests
     [MemberData(nameof(GetSimpleProgramData))]
     public static void Interpreter_SimpleProgram(Type returnType, int maxStack, string code)
     {
-        byte[] il = Encoder.Compile(code);
-        RunCompare(returnType, il, maxStack);
+        ReadOnlySpan<byte> il = Encoder.Compile(code);
+        RunCompare(returnType, il.ToArray(), maxStack);
     }
 }

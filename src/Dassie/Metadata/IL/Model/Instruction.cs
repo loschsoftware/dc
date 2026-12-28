@@ -1,12 +1,13 @@
-﻿using System;
-using System.Reflection.Metadata;
+﻿using System.Reflection.Metadata;
 
 namespace Dassie.Metadata.IL.Model;
 
 internal record Method(
-    Type ReturnType,
+    bool HasReturn,
     MethodBody Body,
-    int MaxStack);
+    int MaxStack,
+    int NumLocals = 0,
+    int NumArgs = 0);
 
 internal record MethodBody(
     Instruction[] Instructions,

@@ -1,6 +1,8 @@
 ﻿using Dassie.Metadata.IL.Interpreter;
 using Dassie.Metadata.IL.Model;
 using System;
+using System.Buffers;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -19,8 +21,14 @@ internal static class Encoder
             List<ParsedInstruction> instructions = [];
 
             string label = null;
-            foreach (string line in code.Split('\n').Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()))
+            foreach (string l in code.Split('\n').Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()))
             {
+                string line = l;
+                line = line.Split("//")[0];
+
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
                 if (line.EndsWith(':'))
                 {
                     label = line[..^1];
@@ -75,7 +83,7 @@ internal static class Encoder
         }
     }
 
-    public static byte[] Compile(string code) => Encode(Parse(code));
+    public static ReadOnlySpan<byte> Compile(string code) => Encode(Parse(code));
 
     public static List<Instruction> Parse(string code)
     {
@@ -115,21 +123,37 @@ internal static class Encoder
         return instructions;
     }
 
-    public static byte[] Encode(IEnumerable<Instruction> instructions)
+    public static ReadOnlySpan<byte> Encode(IEnumerable<Instruction> instructions)
     {
-        List<byte> bytes = [];
+        ArrayBufferWriter<byte> writer = new();
 
         foreach (Instruction inst in instructions)
         {
             if (((ushort)inst.OpCode >> 8) == 0xFE)
-                bytes.Add(0xFE);
-            bytes.Add((byte)inst.OpCode);
+                writer.Write([(byte)0xFE]);
+            writer.Write([(byte)inst.OpCode]);
 
             int operandSize = Decoder.GetOperandLength(Decoder._opCodeMap[inst.OpCode].OperandType);
             if (operandSize > 0)
-                bytes.AddRange(BitConverter.GetBytes(inst.Operand).Take(operandSize));
+                writer.Write(BitConverter.GetBytes(inst.Operand).Take(operandSize).ToArray());
         }
 
-        return bytes.ToArray();
+        return writer.WrittenSpan;
+    }
+
+    public static ReadOnlySpan<byte> Encode(Method method)
+    {
+        ArrayBufferWriter<byte> writer = new();
+        writer.Write([method.HasReturn ? (byte)1 : (byte)0]);
+
+        BinaryPrimitives.WriteUInt16LittleEndian(writer.GetSpan(2), (ushort)method.MaxStack);
+        writer.Advance(2);
+        BinaryPrimitives.WriteUInt16LittleEndian(writer.GetSpan(2), (ushort)method.NumLocals);
+        writer.Advance(2);
+        BinaryPrimitives.WriteUInt16LittleEndian(writer.GetSpan(2), (ushort)method.NumArgs);
+        writer.Advance(2);
+
+        writer.Write(Encode(method.Body.Instructions));
+        return writer.WrittenSpan;
     }
 }

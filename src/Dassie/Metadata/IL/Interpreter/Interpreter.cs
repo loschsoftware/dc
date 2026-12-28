@@ -16,12 +16,12 @@ internal partial class Interpreter
     private CallFrame Frame => _callStack.Peek();
     private StackValue? _result;
 
-    public Interpreter(IMetadataResolver resolver, Method method)
+    public Interpreter(IMetadataResolver resolver, Method method, StackValue[] arguments)
     {
         _debug = EnvironmentVariableHelpers.GetBoolEnvVar("INTERP_DEBUG");
         _resolver = resolver;
 
-        _callStack.Push(new(method, [], 0));
+        _callStack.Push(new(method, arguments));
     }
 
     private void PrintDebug(string message)
@@ -91,6 +91,12 @@ internal partial class Interpreter
 
         switch (inst.OpCode)
         {
+            // Unassigned, used for internal debugging
+
+            case (ILOpCode)0xE1: // Print
+                Print();
+                break;
+
             // Prefix instructions
             // TODO: Handle prefix instructions
 
@@ -426,6 +432,81 @@ internal partial class Interpreter
                 break;
             case ILOpCode.Conv_r_un:
                 Conv(ConversionTarget.R, false, true);
+                break;
+
+            // Arguments/Locals
+
+            case ILOpCode.Ldarg:
+                Ldarg((int)inst.Operand);
+                break;
+            case ILOpCode.Ldarg_s:
+                Ldarg((byte)inst.Operand);
+                break;
+            case ILOpCode.Ldarga:
+                Ldarga((int)inst.Operand);
+                break;
+            case ILOpCode.Ldarga_s:
+                Ldarga((byte)inst.Operand);
+                break;
+            case ILOpCode.Ldarg_0:
+                Ldarg(0);
+                break;
+            case ILOpCode.Ldarg_1:
+                Ldarg(1);
+                break;
+            case ILOpCode.Ldarg_2:
+                Ldarg(2);
+                break;
+            case ILOpCode.Ldarg_3:
+                Ldarg(3);
+                break;
+            case ILOpCode.Starg:
+                Starg((int)inst.Operand);
+                break;
+            case ILOpCode.Starg_s:
+                Starg((byte)inst.Operand);
+                break;
+            case ILOpCode.Ldloc:
+                Ldloc((int)inst.Operand);
+                break;
+            case ILOpCode.Ldloc_s:
+                Ldloc((byte)inst.Operand);
+                break;
+            case ILOpCode.Ldloca:
+                Ldloca((int)inst.Operand);
+                break;
+            case ILOpCode.Ldloca_s:
+                Ldloca((byte)inst.Operand);
+                break;
+            case ILOpCode.Ldloc_0:
+                Ldloc(0);
+                break;
+            case ILOpCode.Ldloc_1:
+                Ldloc(1);
+                break;
+            case ILOpCode.Ldloc_2:
+                Ldloc(2);
+                break;
+            case ILOpCode.Ldloc_3:
+                Ldloc(3);
+                break;
+            case ILOpCode.Stloc:
+                Stloc((int)inst.Operand);
+                break;
+            case ILOpCode.Stloc_s:
+                Stloc((byte)inst.Operand);
+                break;
+            case ILOpCode.Stloc_0:
+                Stloc(0);
+                break;
+            case ILOpCode.Stloc_1:
+                Stloc(1);
+                break;
+            case ILOpCode.Stloc_2:
+                Stloc(2);
+                break;
+            case ILOpCode.Stloc_3:
+                Stloc(3);
                 break;
 
             // Calls
