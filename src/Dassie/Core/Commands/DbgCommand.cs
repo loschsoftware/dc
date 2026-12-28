@@ -243,20 +243,33 @@ internal class DbgCommand : CompilerCommand
 
     private static int InterpretCil(string[] args)
     {
-        if (!File.Exists("fib.bin") || args.Contains("-c"))
-            Compile("fib.txt", true, 0, 1);
+        //if (!File.Exists("fib.bin") || args.Contains("-c"))
+        //    Compile("fib.txt", true, 0, 1);
 
-        if (!File.Exists("main.bin") || args.Contains("-c"))
-            Compile("main.txt", false, 1, 0);
+        //if (!File.Exists("main.bin") || args.Contains("-c"))
+        //    Compile("main.txt", false, 1, 0);
 
-        Method fib = I.Decoder.DecodeMethod(File.ReadAllBytes("fib.bin"));
-        IMetadataResolver resolver = new TestMetadataResolver(fib);
-        Method main = I.Decoder.DecodeMethod(File.ReadAllBytes("main.bin"));
+        //Method fib = I.Decoder.DecodeMethod(File.ReadAllBytes("fib.bin"));
+        //IMetadataResolver resolver = new TestMetadataResolver(fib);
+        //Method main = I.Decoder.DecodeMethod(File.ReadAllBytes("main.bin"));
 
-        Interpreter i = new(resolver, main, [new(StackKind.Int32, 10)]);
+        //Interpreter i = new(resolver, main, [new(StackKind.Int32, 10)]);
+        //StackValue? result = i.Execute();
+
+        //if (result is M.StackValue v)
+        //{
+        //    if (v.Kind == M.StackKind.F)
+        //        Console.WriteLine(v.AsDouble());
+        //    else
+        //        Console.WriteLine(unchecked((long)v.Value));
+        //}
+
+        Assembly a = Assembly.LoadFile(@"C:\Users\Jonas\Desktop\add.exe");
+        EntryPoint ep = PEResolver.GetEntryPoint(a, "P", "Main");
+        Interpreter i = new(ep.Resolver, ep.Method, []);
         StackValue? result = i.Execute();
 
-        if (result is M.StackValue v)
+        if (result is StackValue v)
         {
             if (v.Kind == M.StackKind.F)
                 Console.WriteLine(v.AsDouble());

@@ -2,6 +2,10 @@
 
 namespace Dassie.Metadata.IL.Model;
 
+internal record EntryPoint(
+    Method Method,
+    IMetadataResolver Resolver);
+
 internal record Method(
     bool HasReturn,
     MethodBody Body,
