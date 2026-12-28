@@ -10,17 +10,18 @@ namespace Dassie.Metadata.IL.Interpreter;
 internal partial class Interpreter
 {
     private readonly bool _debug;
+    private readonly IMetadataResolver _resolver;
 
-    private readonly Stack<CallFrame> _callers = [];
-    private CallFrame _frame;
-
-    private bool _done;
+    private readonly Stack<CallFrame> _callStack = [];
+    private CallFrame Frame => _callStack.Peek();
     private StackValue? _result;
 
-    public Interpreter(Method method)
+    public Interpreter(IMetadataResolver resolver, Method method)
     {
         _debug = EnvironmentVariableHelpers.GetBoolEnvVar("INTERP_DEBUG");
-        _frame = new(method, [], 0);
+        _resolver = resolver;
+
+        _callStack.Push(new(method, [], 0));
     }
 
     private void PrintDebug(string message)
@@ -35,17 +36,14 @@ internal partial class Interpreter
     {
         try
         {
-            while (!_done)
+            while (_callStack.Count > 0)
             {
-                if (_frame.IP < 0 || _frame.IP >= _frame.Instructions.Length)
+                if (Frame.IP < 0 || Frame.IP >= Frame.Instructions.Length)
                     break;
 
-                Instruction current = _frame.Instructions[_frame.IP++];
+                Instruction current = Frame.Instructions[Frame.IP++];
                 Execute(current);
             }
-
-            if (!_done)
-                throw new InvalidProgramException($"'ret' instruction expected");
 
             return _result;
         }
@@ -56,27 +54,27 @@ internal partial class Interpreter
         }
     }
 
-    private bool CanPeek() => _frame.SP >= 0 && _frame.SP < _frame.Stack.Length;
+    private bool CanPeek() => Frame.SP >= 0 && Frame.SP < Frame.Stack.Length;
 
     private StackValue Peek()
     {
-        return _frame.Stack[_frame.SP];
+        return Frame.Stack[Frame.SP];
     }
 
     private StackValue Pop()
     {
-        if (_frame.SP < 0)
+        if (Frame.SP < 0)
             throw new InvalidProgramException("Stack underflow");
 
-        return _frame.Stack[_frame.SP--];
+        return Frame.Stack[Frame.SP--];
     }
 
     private void Push(StackValue value)
     {
-        if (++_frame.SP >= _frame.Stack.Length)
+        if (++Frame.SP >= Frame.Stack.Length)
             throw new InvalidProgramException("Stack overflow");
 
-        _frame.Stack[_frame.SP] = value;
+        Frame.Stack[Frame.SP] = value;
     }
 
     private void Push(StackKind kind, ulong value) => Push(new(kind, value));
@@ -87,7 +85,7 @@ internal partial class Interpreter
         {
             PrintDebug($"""
             Executing instruction '{inst}'.
-            Stack contents before execution:{string.Join("", _frame.Stack.Take(_frame.SP + 1).Select(s => $"{Environment.NewLine}  - {s}"))}
+            Stack contents before execution:{string.Join("", Frame.Stack.Take(Frame.SP + 1).Select(s => $"{Environment.NewLine}  - {s}"))}
             """);
         }
 
@@ -430,6 +428,21 @@ internal partial class Interpreter
                 Conv(ConversionTarget.R, false, true);
                 break;
 
+            // Calls
+
+            case ILOpCode.Call:
+                Call((int)inst.Operand);
+                break;
+            case ILOpCode.Callvirt:
+                Callvirt((int)inst.Operand);
+                break;
+            case ILOpCode.Calli:
+                Calli((int)inst.Operand);
+                break;
+            case ILOpCode.Jmp:
+                Jmp((int)inst.Operand);
+                break;
+
             // Misc
 
             case ILOpCode.Nop:
@@ -462,6 +475,6 @@ internal partial class Interpreter
         }
 
         if (_debug)
-            PrintDebug($"Stack contents after execution:{string.Join("", _frame.Stack.Take(_frame.SP + 1).Select(s => $"{Environment.NewLine}  - {s}"))}");
+            PrintDebug($"Stack contents after execution:{string.Join("", Frame.Stack.Take(Frame.SP + 1).Select(s => $"{Environment.NewLine}  - {s}"))}");
     }
 }

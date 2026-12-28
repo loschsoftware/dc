@@ -7,7 +7,6 @@ using Dassie.Extensions;
 using Dassie.Meta;
 using Dassie.Parser;
 using Dassie.Syntax;
-using Dassie.Syntax.Synthesis;
 using Dassie.Text;
 using System;
 using System.Collections.Generic;
@@ -16,9 +15,11 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using static Dassie.Helpers.TreeExportHelper;
-using NewParser = Dassie.Parser.New;
 using AntlrParser = Antlr4.Runtime.Parser;
 using Lexer = Antlr4.Runtime.Lexer;
+using NewParser = Dassie.Parser.New;
+using M = Dassie.Metadata.IL.Model;
+using Dassie.Metadata.IL.Interpreter;
 
 namespace Dassie.Core.Commands;
 
@@ -193,8 +194,27 @@ internal class DbgCommand : CompilerCommand
         ["clear-temp"] = _ => ClearTempDir(),
         ["print"] = PrintText,
         ["serialize"] = SerializeTree,
+        ["cil"] = InterpretCil,
         ["--help"] = _ => PrintCommandList()
     };
+
+    private static int InterpretCil(string[] args)
+    {
+        List<M.Instruction> insts = Metadata.IL.Assembler.Encoder.Parse(File.ReadAllText(@"C:\Users\Jonas\Desktop\code.txt"));
+        M.MethodBody body = new(insts.ToArray(), null);
+        Interpreter i = new(new(typeof(int), body, 8));
+        M.StackValue? result = i.Execute();
+
+        if (result is M.StackValue v)
+        {
+            if (v.Kind == M.StackKind.F)
+                Console.WriteLine(v.AsDouble());
+            else
+                Console.WriteLine(unchecked((long)v.Value));
+        }
+
+        return 0;
+    }
 
     private static int PrintCommandList()
     {

@@ -7,16 +7,16 @@ internal partial class Interpreter
 {
     private void Br(int offset)
     {
-        int target = _frame.Instructions[_frame.IP].Offset + offset;
+        int target = Frame.Instructions[Frame.IP].Offset + offset;
 
         int index = Array.FindIndex(
-            _frame.Instructions,
+            Frame.Instructions,
             inst => inst.Offset == target);
 
         if (index == -1)
             throw new InvalidProgramException($"Invalid branch target '{target:x4}'.");
 
-        _frame.IP = index;
+        Frame.IP = index;
     }
 
     private void Brtrue(int offset)

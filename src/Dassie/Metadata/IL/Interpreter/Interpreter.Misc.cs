@@ -31,19 +31,19 @@ internal partial class Interpreter
 
     private void Ret()
     {
-        _done = true;
-
-        if (!_frame.MustReturnValue)
+        if (!Frame.MustReturnValue)
         {
-            if (_frame.SP >= 0)
+            if (Frame.SP >= 0)
                 throw new InvalidProgramException($"Expected empty stack");
             return;
         }
 
         _result = Pop();
 
-        if (_frame.SP > -1)
+        if (Frame.SP > -1)
             throw new InvalidProgramException($"Stack must be empty apart from return value");
+
+        _callStack.Pop();
     }
 
     private void Switch(int index)
