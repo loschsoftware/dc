@@ -55,9 +55,9 @@ internal static class Decoder
         {
             int label = (int)ms.Position;
 
-            OpCode opCode = ReadOpCode(reader);
-            (ulong operand, byte[] jumpTable) = ReadOperand(reader, opCode.OperandType);
-            Instruction inst = new(label, (ILOpCode)opCode.Value, operand);
+            (ILOpCode opCode, OperandType operandType) = ReadOpCode(reader);
+            (ulong operand, byte[] jumpTable) = ReadOperand(reader, operandType);
+            Instruction inst = new(label, opCode, operand);
 
             if (jumpTable != null)
             {
@@ -71,7 +71,7 @@ internal static class Decoder
         return new(instructions.ToArray(), jumpTableData.ToArray());
     }
 
-    private static OpCode ReadOpCode(BinaryReader reader)
+    private static (ILOpCode, OperandType) ReadOpCode(BinaryReader reader)
     {
         ILOpCode ilOpCode;
         byte start = reader.ReadByte();
@@ -80,7 +80,10 @@ internal static class Decoder
         else
             ilOpCode = (ILOpCode)(0xFE00 | reader.ReadByte());
 
-        return _opCodeMap[ilOpCode];
+        if (_opCodeMap.TryGetValue(ilOpCode, out OpCode opCode))
+            return (ilOpCode, opCode.OperandType);
+
+        return (ilOpCode, OperandType.InlineNone);
     }
 
     internal static int GetOperandLength(OperandType type) => type switch

@@ -5,6 +5,7 @@ using Dassie.Data;
 using Dassie.Debugging;
 using Dassie.Extensions;
 using Dassie.Meta;
+using Dassie.Metadata.IL.Binary;
 using Dassie.Metadata.IL.Interpreter;
 using Dassie.Metadata.IL.Model;
 using Dassie.Parser;
@@ -21,7 +22,6 @@ using A = Dassie.Metadata.IL.Assembler;
 using AntlrParser = Antlr4.Runtime.Parser;
 using I = Dassie.Metadata.IL.Interpreter;
 using Lexer = Antlr4.Runtime.Lexer;
-using M = Dassie.Metadata.IL.Model;
 using NewParser = Dassie.Parser.New;
 
 namespace Dassie.Core.Commands;
@@ -494,9 +494,16 @@ internal class DbgCommand : CompilerCommand
             return -1;
         }
 
-        Method method = I.Decoder.DecodeMethod(File.ReadAllBytes(path));
-        IMetadataResolver resolver = null; // TODO
-        Run(new(method, resolver));
+        StandaloneBinaryFile sbf = SbinReader.ReadFull(File.ReadAllBytes(path));
+        if (!sbf.HasEntryPoint)
+        {
+            Console.WriteLine("Binary specifies no entry point.");
+            return -1;
+        }
+
+        SbinMetadataResolver resolver = new(sbf);
+        Method entry = I.Decoder.DecodeMethod(sbf.Methods.Single(m => m.Index == sbf.EntryPoint).Data);
+        Run(new(entry, resolver));
         return 0;
     }
 
@@ -532,16 +539,26 @@ internal class DbgCommand : CompilerCommand
             return -1;
         }
 
-        // TODO
-        bool ret = true;
-        int maxStack = 8;
-        int numLocals = 8;
-        int numArgs = 0;
+        string outPath = Path.ChangeExtension(path, "bin");
+        if (args.Length >= 2)
+            outPath = args[1];
 
-        List<Instruction> insts = A.Encoder.Parse(File.ReadAllText(path));
-        M.MethodBody body = new(insts.ToArray(), null);
-        Method method = new(ret, body, maxStack, numLocals, numArgs);
-        File.WriteAllBytes(Path.ChangeExtension(path, "bin"), A.Encoder.Encode(method));
+        string outDir = Path.GetDirectoryName(Path.GetFullPath(outPath));
+        Directory.CreateDirectory(outDir);
+
+        List<(ushort Index, Method Method)> defs = [];
+        foreach (string line in File.ReadLines(path))
+        {
+            string[] parts = line.Split(':');
+            ushort index = ushort.Parse(parts[0]);
+            string defPath = string.Join(':', parts[1..]);
+
+            Method m = A.Encoder.Parse(File.ReadAllText(defPath));
+            defs.Add((index, m));
+        }
+
+        StandaloneBinaryFile sbf = SbinWriter.MakeBinary(defs.ToArray(), true, defs[0].Index);
+        File.WriteAllBytes(outPath, SbinWriter.Write(sbf));
         return 0;
     }
 }

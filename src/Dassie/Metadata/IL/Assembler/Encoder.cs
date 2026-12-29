@@ -6,6 +6,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection.Emit;
 using System.Reflection.Metadata;
 
 namespace Dassie.Metadata.IL.Assembler;
@@ -14,10 +15,16 @@ internal static class Encoder
 {
     private static class Parser
     {
+        public record ParsedMethod(bool HasReturn, ushort MaxStack, ushort NumLocals, ushort NumArgs, List<ParsedInstruction> Instructions);
         public record ParsedInstruction(string Label, string OpCode, string Operand);
 
-        public static List<ParsedInstruction> Parse(string code)
+        public static ParsedMethod Parse(string code)
         {
+            bool hasReturn = false;
+            ushort maxStack = 8;
+            ushort numLocals = 0;
+            ushort numArgs = 0;
+
             List<ParsedInstruction> instructions = [];
 
             string label = null;
@@ -28,6 +35,30 @@ internal static class Encoder
 
                 if (string.IsNullOrWhiteSpace(line))
                     continue;
+
+                if (line.StartsWith('[') && line.EndsWith(']'))
+                {
+                    string[] directiveParts = line[1..^1].Split(':');
+                    string directiveArg = directiveParts[1].Trim();
+
+                    switch (directiveParts[0].Trim().ToLowerOrdinal())
+                    {
+                        case "hasreturn":
+                            hasReturn = bool.Parse(directiveArg);
+                            break;
+                        case "maxstack":
+                            maxStack = ushort.Parse(directiveArg);
+                            break;
+                        case "numlocals":
+                            numLocals = ushort.Parse(directiveArg);
+                            break;
+                        case "numargs":
+                            numArgs = ushort.Parse(directiveArg);
+                            break;
+                    }
+
+                    continue;
+                }
 
                 if (line.EndsWith(':'))
                 {
@@ -45,7 +76,7 @@ internal static class Encoder
                     operandStart = 2;
                 }
 
-                opCode = opCode.Replace('.', '_');
+                opCode = opCode.Replace('.', '_').TrimEnd('_');
                 string operand = null;
                 if (parts.Length > operandStart)
                     operand = string.Join(' ', parts[operandStart..]);
@@ -54,7 +85,7 @@ internal static class Encoder
                 label = null;
             }
 
-            return instructions;
+            return new(hasReturn, maxStack, numLocals, numArgs, instructions);
         }
 
         public static ulong ParseInteger(string literal)
@@ -85,9 +116,10 @@ internal static class Encoder
 
     public static ReadOnlySpan<byte> Compile(string code) => Encode(Parse(code));
 
-    public static List<Instruction> Parse(string code)
+    public static Method Parse(string code)
     {
-        List<Parser.ParsedInstruction> parsedInstructions = Parser.Parse(code);
+        Parser.ParsedMethod method = Parser.Parse(code);
+        List<Parser.ParsedInstruction> parsedInstructions = method.Instructions;
         Dictionary<Parser.ParsedInstruction, (ILOpCode OpCode, int Start, int End)> offsets = [with(ReferenceEqualityComparer.Instance)];
 
         int offset = 0;
@@ -95,10 +127,19 @@ internal static class Encoder
         {
             int start = offset;
 
-            ILOpCode opCode = Enum.Parse<ILOpCode>(inst.OpCode, true);
-            offset += Decoder.GetOperandLength(Decoder._opCodeMap[opCode].OperandType) + 1; // + 1 for opcode
-            if (((ushort)opCode >> 8) == 0xFE)
+            ILOpCode opCode;
+            if (inst.OpCode.StartsWith('$'))
+            {
+                opCode = (ILOpCode)(ushort)Parser.ParseInteger(inst.OpCode[1..]);
                 offset++;
+            }
+            else
+            {
+                opCode = Enum.Parse<ILOpCode>(inst.OpCode, true);
+                offset += Decoder.GetOperandLength(Decoder._opCodeMap[opCode].OperandType) + 1; // + 1 for opcode
+                if (((ushort)opCode >> 8) == 0xFE)
+                    offset++;
+            }
 
             offsets.Add(inst, (opCode, start, offset));
         }
@@ -120,7 +161,14 @@ internal static class Encoder
             instructions.Add(new(start, opcode, operand));
         }
 
-        return instructions;
+        return new(
+            HasReturn: method.HasReturn,
+            MaxStack: method.MaxStack,
+            NumLocals: method.NumLocals,
+            NumArgs: method.NumArgs,
+            Body: new(
+                Instructions: instructions.ToArray(),
+                JumpTableData: null));
     }
 
     public static ReadOnlySpan<byte> Encode(IEnumerable<Instruction> instructions)
@@ -133,7 +181,11 @@ internal static class Encoder
                 writer.Write([(byte)0xFE]);
             writer.Write([(byte)inst.OpCode]);
 
-            int operandSize = Decoder.GetOperandLength(Decoder._opCodeMap[inst.OpCode].OperandType);
+            OperandType operandType = OperandType.InlineNone;
+            if (Decoder._opCodeMap.TryGetValue(inst.OpCode, out OpCode opCode))
+                operandType = opCode.OperandType;
+
+            int operandSize = Decoder.GetOperandLength(operandType);
             if (operandSize > 0)
                 writer.Write(BitConverter.GetBytes(inst.Operand).Take(operandSize).ToArray());
         }
